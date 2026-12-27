@@ -22,8 +22,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.rosale137.happysilentroommate.MainActivity
 import io.github.rosale137.happysilentroommate.R
-import io.github.rosale137.happysilentroommate.schedule.QuietWindow
-import io.github.rosale137.happysilentroommate.settings.AutoMode
+import io.github.rosale137.happysilentroommate.schedule.QuietSchedule
+import io.github.rosale137.happysilentroommate.settings.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,6 +60,9 @@ class MonitorService : Service() {
     /** "Stop for tonight": no automatic listening before this time. */
     private var skipUntilMs = 0L
 
+    /** Reminder tapped: listen through the current quiet time, until this time. */
+    private var confirmedUntilMs = 0L
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -72,7 +75,7 @@ class MonitorService : Service() {
             combine(MonitorEngine.state, MonitorEngine.serviceStatus, MonitorEngine.settings) { state, status, s ->
                 NotificationContent(
                     status, state.aboveLimit, state.alertCount, state.lastAlertAt, state.micError,
-                    s.quietStartMin, s.quietEndMin,
+                    quietTimeTexts(s),
                     micLost = if (state.showLost && status.listening) state.micNote else null,
                     picture = if (!s.showElephant) null else scenePicture(
                         status.listening, state.aboveLimit, state.urgencyStage, state.loudStretch,
@@ -94,13 +97,15 @@ class MonitorService : Service() {
                 if (!goForeground()) return START_NOT_STICKY
                 if (mode == null) mode = Mode.Auto
                 skipUntilMs = 0L
+                if (intent.getBooleanExtra(EXTRA_CONFIRM, false)) {
+                    confirmedUntilMs = currentBlock(MonitorEngine.settings.value)?.endMs ?: 0L
+                }
                 evaluate()
             }
             ACTION_RECHECK -> if (mode != null) evaluate() else stopSelf()
             ACTION_STOP -> stopByHand()
             ACTION_STOP_TONIGHT -> {
-                val s = MonitorEngine.settings.value
-                skipUntilMs = s.quietWindow.nextEndMillis(System.currentTimeMillis(), TimeZone.getDefault())
+                skipUntilMs = currentBlock(MonitorEngine.settings.value)?.endMs ?: System.currentTimeMillis()
                 mode = Mode.Auto
                 evaluate()
             }
@@ -117,18 +122,18 @@ class MonitorService : Service() {
     override fun onDestroy() {
         scope.cancel()
         stopListening()
+        MonitorEngine.leaveQuietProfile()
         MonitorEngine.serviceStatus.value = ServiceStatus.Off
         super.onDestroy()
     }
 
-    /** Stop pressed: back to standby if the quiet time is on, otherwise end the service. */
+    private fun currentBlock(s: Settings) = s.schedule.blockAt(System.currentTimeMillis(), TimeZone.getDefault())
+
+    /** Stop pressed: back to standby if a quiet time waits for it, otherwise end the service. */
     private fun stopByHand() {
         val s = MonitorEngine.settings.value
-        if (mode != null && s.autoEnabled && s.autoMode == AutoMode.Standby) {
-            val now = System.currentTimeMillis()
-            if (s.quietWindow.contains(now, TimeZone.getDefault())) {
-                skipUntilMs = s.quietWindow.nextEndMillis(now, TimeZone.getDefault())
-            }
+        if (mode != null && s.schedule.usesStandby) {
+            currentBlock(s)?.let { skipUntilMs = it.endMs }
             mode = Mode.Auto
             evaluate()
         } else {
@@ -140,11 +145,23 @@ class MonitorService : Service() {
     private fun evaluate() {
         val s = MonitorEngine.settings.value
         val now = System.currentTimeMillis()
-        val inQuietTime = s.autoEnabled && now >= skipUntilMs &&
-            s.quietWindow.contains(now, TimeZone.getDefault())
-        val listen = mode == Mode.Manual || (mode == Mode.Auto && inQuietTime)
-        val keepRunning = mode == Mode.Manual ||
-            (mode == Mode.Auto && s.autoEnabled && (s.autoMode == AutoMode.Standby || listen))
+        val block = currentBlock(s)
+        // In a quiet time: Standby listens by itself, Reminder only after the tap.
+        val quietListen = mode == Mode.Auto && block != null && now >= skipUntilMs &&
+            (block.startsByItself(now) || now < confirmedUntilMs)
+        val listen = mode == Mode.Manual || quietListen
+        val keepRunning = mode == Mode.Manual || (mode == Mode.Auto && (s.schedule.usesStandby || listen))
+
+        // A quiet time with its own profile switches to it, and back once it is over.
+        val quietProfile = if (quietListen) block?.profileAt(now) else null
+        if (quietProfile != null && s.profileReturnId == null && s.activeProfileId != quietProfile &&
+            s.profileName(quietProfile) != null
+        ) {
+            MonitorEngine.enterQuietProfile(quietProfile)
+        } else if (!quietListen && s.profileReturnId != null) {
+            MonitorEngine.leaveQuietProfile()
+        }
+
         if (!keepRunning) {
             stopSelf()
             return
@@ -183,7 +200,7 @@ class MonitorService : Service() {
             val s = MonitorEngine.settings.value
             val notification = buildNotification(
                 NotificationContent(
-                    ServiceStatus.Waiting, false, 0, null, null, s.quietStartMin, s.quietEndMin,
+                    ServiceStatus.Waiting, false, 0, null, null, quietTimeTexts(s),
                     picture = if (s.showElephant) ScenePicture.Sleeping else null,
                 ),
             )
@@ -208,8 +225,7 @@ class MonitorService : Service() {
         val alertCount: Int,
         val lastAlertAt: Long?,
         val micError: String?,
-        val quietStartMin: Int,
-        val quietEndMin: Int,
+        val quietTimes: QuietTimeTexts,
         /** The elephant picture, null while the elephant is hidden. */
         val picture: ScenePicture?,
         /** "Bluetooth microphone lost – …" while the chosen microphone is gone. */
@@ -245,15 +261,13 @@ class MonitorService : Service() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val start = QuietWindow.format(c.quietStartMin)
-        val end = QuietWindow.format(c.quietEndMin)
-
         if (c.status == ServiceStatus.Waiting || c.status == ServiceStatus.Off) {
+            val next = c.quietTimes.next?.let { "Next: $it" } ?: "No quiet time ahead"
             return NotificationCompat.Builder(this, Notifications.CHANNEL_WAITING)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Waiting for quiet time")
-                .setContentText("Listens from $start to $end. Microphone off until then.")
-                .withPicture(c.picture, "Listens from $start to $end")
+                .setContentText("$next. Microphone off until then.")
+                .withPicture(c.picture, next)
                 .setContentIntent(openApp)
                 .addAction(0, "Turn off", command(ACTION_TURN_OFF, 3))
                 .setOngoing(true)
@@ -268,7 +282,7 @@ class MonitorService : Service() {
             c.micError != null -> "Microphone problem"
             c.micLost != null -> c.micLost
             c.aboveLimit -> "Too loud – please speak quieter"
-            auto -> "Listening until $end"
+            auto -> c.quietTimes.end?.let { "Listening until $it" } ?: "Listening"
             else -> "Listening"
         }
         val text = c.micError ?: if (c.lastAlertAt == null) {
@@ -299,6 +313,19 @@ class MonitorService : Service() {
             .build()
     }
 
+    /** The texts about the quiet times: the next one ("Fri 23:30–09:00") and the current end. */
+    private data class QuietTimeTexts(val next: String?, val end: String?)
+
+    private fun quietTimeTexts(s: Settings): QuietTimeTexts {
+        val now = System.currentTimeMillis()
+        val zone = TimeZone.getDefault()
+        val next = s.schedule.nextStart(now, zone)?.let {
+            "${QuietSchedule.dayClock(it.startMs, now, zone)}–${QuietSchedule.clock(it.endMs, zone)}"
+        }
+        val end = s.schedule.blockAt(now, zone)?.let { QuietSchedule.clock(it.endMs, zone) }
+        return QuietTimeTexts(next, end)
+    }
+
     private fun command(action: String, requestCode: Int) = PendingIntent.getService(
         this, requestCode,
         Intent(this, MonitorService::class.java).setAction(action),
@@ -319,6 +346,7 @@ class MonitorService : Service() {
         private const val ACTION_STOP = "io.github.rosale137.happysilentroommate.STOP"
         private const val ACTION_STOP_TONIGHT = "io.github.rosale137.happysilentroommate.STOP_TONIGHT"
         private const val ACTION_TURN_OFF = "io.github.rosale137.happysilentroommate.TURN_OFF"
+        private const val EXTRA_CONFIRM = "confirm"
 
         /** Safety net: the wake lock is released after this even if listening never stops. */
         private const val MAX_LISTEN_MS = 12 * 60 * 60 * 1000L
@@ -332,8 +360,16 @@ class MonitorService : Service() {
         /** "Start listening" by hand. Call only while the app is on screen. */
         fun startManual(context: Context) = startForeground(context, ACTION_START_MANUAL)
 
-        /** Quiet time: standby, or listen now if inside it. Call only while the app is on screen. */
+        /** Quiet times: standby, or listen now if a Standby one runs. Call only while the app is on screen. */
         fun startAuto(context: Context) = startForeground(context, ACTION_START_AUTO)
+
+        /** The reminder was tapped: listen through the current quiet time. Only while on screen. */
+        fun startQuietTimeNow(context: Context) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, MonitorService::class.java).setAction(ACTION_START_AUTO).putExtra(EXTRA_CONFIRM, true),
+            )
+        }
 
         /** Stop listening by hand (back to standby if the quiet time is on). */
         fun stop(context: Context) = send(context, ACTION_STOP)

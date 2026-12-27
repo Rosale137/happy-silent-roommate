@@ -35,7 +35,7 @@ sealed interface Screen {
 
 /** Back arrow and title, on top of the settings and help screens. */
 @Composable
-fun SubScreenHeader(title: String, onBack: () -> Unit) {
+fun SubScreenHeader(title: String, onBack: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Row(
         Modifier.padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -49,7 +49,8 @@ fun SubScreenHeader(title: String, onBack: () -> Unit) {
                 drawLine(TextPrimary, Offset(size.width * 0.15f, cy), Offset(size.width * 0.45f, cy + size.height * 0.3f), w, StrokeCap.Round)
             }
         }
-        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        trailing?.invoke()
     }
 }
 

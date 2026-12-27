@@ -38,8 +38,10 @@ import io.github.rosale137.happysilentroommate.alerts.AlertStrength
 import io.github.rosale137.happysilentroommate.monitor.MonitorEngine
 import io.github.rosale137.happysilentroommate.monitor.MonitorService
 import io.github.rosale137.happysilentroommate.monitor.ServiceStatus
-import io.github.rosale137.happysilentroommate.settings.AutoMode
+import io.github.rosale137.happysilentroommate.audio.MicChoice
 import io.github.rosale137.happysilentroommate.settings.FlashMode
+import io.github.rosale137.happysilentroommate.ui.NameDialog
+import io.github.rosale137.happysilentroommate.ui.freeName
 import io.github.rosale137.happysilentroommate.settings.Settings
 import io.github.rosale137.happysilentroommate.ui.HelpScreen
 import io.github.rosale137.happysilentroommate.ui.HelpTopic
@@ -63,6 +65,11 @@ class MainActivity : ComponentActivity() {
 
     /** The test button plays the patterns in turn. */
     private var nextTestStrength by mutableStateOf(AlertStrength.Gentle)
+
+    /** A change to the fixed standard profile, waiting for "Save as a new profile?". */
+    private var standardChange by mutableStateOf<StandardChange?>(null)
+
+    private class StandardChange(val settings: Settings, val mic: MicChoice?)
 
     /** Screens opened on top of the main screen; back pops the last one. */
     private val backStack = mutableStateListOf<Screen>()
@@ -92,7 +99,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 val s = MonitorEngine.awaitSettings()
-                if (micGranted && s.autoEnabled && s.autoMode == AutoMode.Standby &&
+                if (micGranted && s.schedule.usesStandby &&
                     MonitorEngine.serviceStatus.value == ServiceStatus.Off
                 ) {
                     MonitorService.startAuto(this@MainActivity)
@@ -162,11 +169,13 @@ class MainActivity : ComponentActivity() {
                                 micMessage = micMessage,
                                 onCloseMicMessage = MonitorEngine::closeMicMessage,
                                 onShowMicMessage = MonitorEngine::showMicMessage,
+                                onSwitchProfile = MonitorEngine::switchProfile,
                             )
                             Screen.Settings -> SettingsScreen(
                                 settings = settings,
                                 onSettingsChange = ::changeSettings,
-                                onMicChoose = MonitorEngine::chooseMic,
+                                onMicChoose = ::chooseMic,
+                                onSwitchProfile = MonitorEngine::switchProfile,
                                 nextTestStrength = nextTestStrength,
                                 onTestVibration = {
                                     MonitorEngine.testBuzz(nextTestStrength)
@@ -186,8 +195,31 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                standardChange?.let { change ->
+                    NameDialog(
+                        title = "Standard can't be changed",
+                        text = "Save the change as a new profile?",
+                        initial = freeName(settings, "Profile"),
+                        settings = settings,
+                        onConfirm = { name ->
+                            MonitorEngine.updateSettings(change.settings.withNewProfile(name, fromCurrent = true))
+                            change.mic?.let(MonitorEngine::chooseMic)
+                        },
+                        onDismiss = { standardChange = null },
+                    )
+                }
             }
         }
+    }
+
+    /** Settings: a microphone chosen. On the standard profile, ask first. */
+    private fun chooseMic(choice: MicChoice) {
+        val s = MonitorEngine.settings.value
+        if (s.isStandard && choice != s.mic) {
+            if (s.canAddProfile) standardChange = StandardChange(s.copy(mic = choice), choice)
+            return
+        }
+        MonitorEngine.chooseMic(choice)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -198,19 +230,25 @@ class MainActivity : ComponentActivity() {
     /** The reminder notification opens the app with this action: start the quiet time now. */
     private fun handleIntent(intent: Intent?) {
         if (intent?.action == ACTION_START_QUIET_TIME && micGranted) {
-            MonitorService.startAuto(this)
+            MonitorService.startQuietTimeNow(this)
             intent.action = null
         }
     }
 
     private fun changeSettings(new: Settings) {
         val old = MonitorEngine.settings.value
+        // The standard profile never changes: offer to keep the change in a new profile.
+        if (old.isStandard && new.isStandard && old.changesProfile(new)) {
+            if (old.canAddProfile && standardChange == null) standardChange = StandardChange(new, null)
+            return
+        }
         MonitorEngine.updateSettings(new)
-        val quietTimeChanged = new.autoEnabled != old.autoEnabled || new.autoMode != old.autoMode
+        val quietTimeChanged = new.autoEnabled != old.autoEnabled || new.autoMode != old.autoMode ||
+            new.quietTimes != old.quietTimes
         if (!quietTimeChanged || !new.autoEnabled || !micGranted) return
         // Both modes need notifications; standby starts its service now, while the app is open.
         withNotificationPermission {
-            if (new.autoMode == AutoMode.Standby &&
+            if (new.schedule.usesStandby &&
                 MonitorEngine.serviceStatus.value == ServiceStatus.Off
             ) {
                 MonitorService.startAuto(this)

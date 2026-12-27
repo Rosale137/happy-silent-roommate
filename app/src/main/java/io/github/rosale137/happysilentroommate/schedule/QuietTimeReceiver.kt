@@ -23,6 +23,11 @@ import java.util.TimeZone
  */
 class QuietTimeReceiver : BroadcastReceiver() {
 
+    private companion object {
+        /** An alarm may come a little late; a start this long ago still counts as "just began". */
+        const val LATE_MS = 10 * 60 * 1000L
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
         if (action != QuietTimeScheduler.ACTION_BOUNDARY &&
@@ -39,13 +44,20 @@ class QuietTimeReceiver : BroadcastReceiver() {
                 QuietTimeScheduler.update(context, settings)
                 if (!settings.autoEnabled) return@launch
 
-                val inside = settings.quietWindow.contains(System.currentTimeMillis(), TimeZone.getDefault())
-                val serviceUp = MonitorEngine.serviceStatus.value != ServiceStatus.Off
+                val now = System.currentTimeMillis()
+                val schedule = settings.schedule
+                val block = schedule.blockAt(now, TimeZone.getDefault())
+                val status = MonitorEngine.serviceStatus.value
+                // A Reminder quiet time just began (or the phone just started inside one), and
+                // nothing listens by itself: ask for the tap.
+                val askForTap = block != null && !block.startsByItself(now) && !status.listening &&
+                    (action != QuietTimeScheduler.ACTION_BOUNDARY ||
+                        block.occurrences.any { it.mode == AutoMode.Reminder && now - it.startMs in 0..LATE_MS })
+                if (status != ServiceStatus.Off) MonitorService.recheck(context)
                 when {
-                    serviceUp -> MonitorService.recheck(context)
-                    settings.autoMode == AutoMode.Standby -> Notifications.showArmReminder(context)
-                    inside -> Notifications.showStartReminder(context, settings)
-                    else -> Notifications.cancelReminder(context)
+                    askForTap -> Notifications.showStartReminder(context, settings)
+                    status == ServiceStatus.Off && schedule.usesStandby -> Notifications.showArmReminder(context)
+                    block == null -> Notifications.cancelReminder(context)
                 }
             } finally {
                 pending.finish()

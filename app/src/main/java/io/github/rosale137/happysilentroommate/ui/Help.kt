@@ -223,18 +223,42 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "a film, simply stop listening."
         },
     ),
-    QuietTime(
-        "Quiet time",
-        "What is the quiet time?",
+    Profiles(
+        "Profiles",
+        "What are profiles?",
         {
-            "Hours in which the app listens by itself, for example 22:00 to 07:00.\n\n" +
-                "Outside them, ▶ starts it by hand. During them, ■ stops it until the next quiet " +
-                "time.\n\n" +
-                "How it starts, you choose in Settings: Standby or Reminder."
+            "A profile keeps your settings for one place or situation, for example Home and " +
+                "Work: noise limits, buzzing, microphone, elephant and plot. The quiet times " +
+                "belong to no profile.\n\n" +
+                "Switch with the name below the \"?\" next to the number, or at the top of " +
+                "Settings. Changes save by themselves.\n\n" +
+                "Standard is the app's original setting and never changes. Changing it offers to " +
+                "save a new profile."
+        },
+    ),
+    QuietTime(
+        "Quiet times",
+        "What are quiet times?",
+        {
+            "Hours in which the app listens by itself, for example 22:00 to 07:00 on weekdays. " +
+                "You can have up to five.\n\n" +
+                "A quiet time past midnight belongs to the day it starts: Fri 22:00–07:00 ends " +
+                "on Saturday morning.\n\n" +
+                "Outside them, ▶ starts listening by hand. During them, ■ stops until the next " +
+                "quiet time."
+        },
+    ),
+    QuietTimeOptions(
+        "Quiet times",
+        "Can a quiet time start differently or use another profile?",
+        {
+            "Yes. Tap the quiet time: Start sets Standby or Reminder just for it, Profile the " +
+                "profile it listens with.\n\n" +
+                "Afterwards the app goes back to the profile used before."
         },
     ),
     Standby(
-        "Quiet time",
+        "Quiet times",
         "What does Standby do?",
         {
             "The app waits in the background and starts listening by itself at the start time.\n\n" +
@@ -242,7 +266,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         },
     ),
     Reminder(
-        "Quiet time",
+        "Quiet times",
         "What does Reminder do?",
         {
             "Nothing runs during the day. At the start time a notification appears; one tap " +

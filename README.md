@@ -34,8 +34,8 @@ Completed:
   Stop button
 - The app ignores the microphone while the phone vibrates, so its own buzz never triggers the next one
 - Tested on a Pixel 8 with Murena /e/OS (Android 15). With Do Not Disturb on, the phone does not vibrate
-- Quiet time: listening starts and stops on its own (one daily window, may run past midnight).
-  Two modes to choose in the app: standby (waits in the background with a small notification and
+- Quiet times: listening starts and stops on its own, up to five times with their own weekdays
+  (a time past midnight belongs to the day it starts; overlapping times merge). Two modes to choose in the app: standby (waits in the background with a small notification and
   starts by itself) or reminder (a notification at the start time, one tap starts listening).
   After a phone restart, standby needs one tap on a notification
 - App icon: an elephant that may not trumpet (mockups of the other ideas in `docs/mockups/08-app-icon.html`)
@@ -64,8 +64,11 @@ Completed:
   5 minutes until you close the message), and three short pulses tell you when it is back. The
   number box has a round start/stop button and a symbol for the microphone measuring
 
-Next:
-- Several quiet windows and weekdays
+- Several quiet times with weekdays (testing stage). Each can start in its own mode and switch
+  to a profile while it runs
+- Profiles (testing stage), for example Home and Work: noise limits, buzzing, microphone,
+  elephant and plot. "Standard" is fixed; the active profile is chosen below the "?" next to the
+  number or at the top of the settings. Changes save by themselves
 
 ## Planned Features
 
@@ -82,7 +85,7 @@ Built step by step; each step is runnable on its own.
 - [x] Elephant mascot animation, with a choice of elephant, plot or both
 - [x] Elephant pictures in the notification
 - [x] Choice of microphone, including Bluetooth, with its own values per microphone
-- [ ] Several quiet windows and weekdays
+- [x] Several quiet times with weekdays, and profiles
 - [ ] More settings: choice of vibration patterns, pause button, units
 - [ ] German translation (move the texts into `strings.xml`)
 - [ ] Later: only listen when at home (geolocation)

@@ -64,7 +64,8 @@ import io.github.rosale137.happysilentroommate.ui.theme.Coral
 import io.github.rosale137.happysilentroommate.ui.theme.HappysilentroommateTheme
 import io.github.rosale137.happysilentroommate.monitor.MonitorState
 import io.github.rosale137.happysilentroommate.monitor.ServiceStatus
-import io.github.rosale137.happysilentroommate.schedule.QuietWindow
+import io.github.rosale137.happysilentroommate.schedule.QuietSchedule
+import java.util.TimeZone
 import io.github.rosale137.happysilentroommate.ui.theme.Surface1
 import io.github.rosale137.happysilentroommate.ui.theme.Surface2
 import io.github.rosale137.happysilentroommate.ui.theme.TextPrimary
@@ -101,6 +102,7 @@ fun MonitorScreen(
     micMessage: String? = null,
     onCloseMicMessage: () -> Unit = {},
     onShowMicMessage: (String) -> Unit = {},
+    onSwitchProfile: (Int) -> Unit = {},
 ) {
     val openHelp = LocalOpenHelp.current
     val powers = state.powers
@@ -193,6 +195,8 @@ fun MonitorScreen(
                 onStopForTonight = onStopForTonight,
                 onMicSymbolTap = { onShowMicMessage(micStatusText(state, settings, status)) },
                 onMicSymbolLongPress = onOpenSettings,
+                onSwitchProfile = onSwitchProfile,
+                onManageProfiles = onOpenSettings,
                 flash = flash,
             )
             if (settings.elephantOnTop) plot() else elephant()
@@ -202,6 +206,22 @@ fun MonitorScreen(
         }
     }
         micMessage?.let { MicPopup(it, onCloseMicMessage, Modifier.align(Alignment.BottomCenter).padding(16.dp)) }
+    }
+}
+
+/** "Autostart Fri 23:30" while waiting, "Autostop at 07:00" while a quiet time listens. */
+private fun quietTimeLine(status: ServiceStatus, settings: Settings): String? {
+    val now = System.currentTimeMillis()
+    val zone = TimeZone.getDefault()
+    return when (status) {
+        ServiceStatus.Waiting -> settings.schedule.nextStart(now, zone)?.let {
+            val at = QuietSchedule.dayClock(it.startMs, now, zone)
+            if (at.first().isDigit()) "Autostart at $at" else "Autostart $at"
+        }
+        ServiceStatus.ListeningAuto -> settings.schedule.blockAt(now, zone)?.let {
+            "Autostop at ${QuietSchedule.clock(it.endMs, zone)}"
+        }
+        else -> null
     }
 }
 
@@ -263,6 +283,8 @@ private fun LevelCard(
     onStopForTonight: () -> Unit,
     onMicSymbolTap: () -> Unit,
     onMicSymbolLongPress: () -> Unit,
+    onSwitchProfile: (Int) -> Unit,
+    onManageProfiles: () -> Unit,
     flash: () -> Float,
 ) {
     val above = average != null && average > settings.limitDb
@@ -301,11 +323,7 @@ private fun LevelCard(
                     )
                     Text("  dBFS", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(top = 18.dp))
                 }
-                when (status) {
-                    ServiceStatus.Waiting -> "Autostart at ${QuietWindow.format(settings.quietStartMin)}"
-                    ServiceStatus.ListeningAuto -> "Autostop at ${QuietWindow.format(settings.quietEndMin)}"
-                    else -> null
-                }?.let { Text(it, color = TextPrimary, fontSize = 13.sp) }
+                quietTimeLine(status, settings)?.let { Text(it, color = TextPrimary, fontSize = 13.sp) }
                 // Fixed height, so nothing jumps when the Reset button appears.
                 Row(Modifier.height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -332,14 +350,16 @@ private fun LevelCard(
                     }
                 }
             }
+            Column(Modifier.align(Alignment.Top), horizontalAlignment = Alignment.End) {
             InfoButton(
                 title = "Listening",
                 text = "▶ starts listening, ■ stops it. The app also listens with the screen off.\n\n" +
                     "The symbol shows which microphone measures. Tap it for details.\n\n" +
                     "In the plot, move the yellow handles to set the noise limit and the averaging time.",
                 more = HelpTopic.WhenListening,
-                modifier = Modifier.align(Alignment.Top),
             )
+            ProfileChooser(settings, onSwitchProfile, onManage = onManageProfiles, maxWidth = 76.dp)
+            }
         }
     }
 }

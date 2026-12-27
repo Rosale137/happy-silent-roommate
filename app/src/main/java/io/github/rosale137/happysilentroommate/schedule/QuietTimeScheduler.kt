@@ -9,7 +9,7 @@ import io.github.rosale137.happysilentroommate.settings.Settings
 import java.util.TimeZone
 
 /**
- * Sets one alarm for the next start or end of the quiet time. [QuietTimeReceiver] handles it
+ * Sets one alarm for the next start or end of any quiet time. [QuietTimeReceiver] handles it
  * and sets the following one. Exact alarms, so it starts on the minute even when the phone sleeps.
  */
 object QuietTimeScheduler {
@@ -20,10 +20,7 @@ object QuietTimeScheduler {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val intent = pendingIntent(context)
         alarms.cancel(intent)
-        val window = settings.quietWindow
-        if (!settings.autoEnabled || window.isEmpty) return
-
-        val at = window.nextBoundaryMillis(System.currentTimeMillis(), TimeZone.getDefault())
+        val at = settings.schedule.nextBoundaryMs(System.currentTimeMillis(), TimeZone.getDefault()) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
             // Without the permission Android may deliver it a few minutes late.
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)

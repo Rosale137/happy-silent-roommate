@@ -11,7 +11,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.rosale137.happysilentroommate.MainActivity
 import io.github.rosale137.happysilentroommate.R
-import io.github.rosale137.happysilentroommate.schedule.QuietWindow
+import io.github.rosale137.happysilentroommate.schedule.QuietSchedule
+import java.util.TimeZone
 import io.github.rosale137.happysilentroommate.settings.Settings
 
 /** Notification channels and the one-tap reminders. */
@@ -49,7 +50,9 @@ object Notifications {
     fun showStartReminder(context: Context, settings: Settings) = showReminder(
         context,
         title = "Quiet time – tap to start listening",
-        text = "Until ${QuietWindow.format(settings.quietEndMin)}. Stops on its own.",
+        text = settings.schedule.blockAt(System.currentTimeMillis(), TimeZone.getDefault())
+            ?.let { "Until ${QuietSchedule.clock(it.endMs, TimeZone.getDefault())}. Stops on its own." }
+            ?: "Stops on its own.",
     )
 
     /** Standby after a phone restart or app update: one tap switches it on again. */

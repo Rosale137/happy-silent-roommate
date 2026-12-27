@@ -155,7 +155,7 @@ object MonitorEngine {
         scope.launch {
             settingsLoaded.await()
             _settings
-                .map { listOf(it.autoEnabled, it.quietStartMin, it.quietEndMin, it.autoMode) }
+                .map { listOf(it.autoEnabled, it.quietTimes, it.autoMode) }
                 .distinctUntilChanged()
                 .collect { QuietTimeScheduler.update(app, _settings.value) }
         }
@@ -182,7 +182,9 @@ object MonitorEngine {
      * Listens until the calling coroutine is cancelled, as a new session. Needs the RECORD_AUDIO
      * permission. If another caller is listening, waits until it stops.
      */
-    suspend fun listen() = micLock.withLock {
+    suspend fun listen() = micLock.withLock { try { listenInner() } finally { currentTarget = null } }
+
+    private suspend fun listenInner() {
         policy.clear()
         _state.value = MonitorState()
         val audio = appContext.getSystemService(AudioManager::class.java)
@@ -195,6 +197,7 @@ object MonitorEngine {
         }.distinctUntilChanged().collectLatest { target ->
             val before = previous
             previous = target
+            currentTarget = target
             if (before?.choice != target.choice) hadChosen = false
             val lost = target.standIn && hadChosen
             if (before != null && before.choice == target.choice) {
@@ -226,6 +229,33 @@ object MonitorEngine {
             }
         }
     }
+
+    /** The microphone in use while listening, so a profile switch takes that one's values. */
+    private var currentTarget: MicTarget? = null
+
+    /** Switches to profile [id], with the values of the microphone in use. */
+    fun switchProfile(id: Int) {
+        _settings.update { s ->
+            val switched = s.withProfile(id)
+            switched.withActiveMic(currentTarget?.key ?: MicRoute.resolve(audioManager(), switched.mic).key)
+        }
+    }
+
+    /** A quiet time starts with its own profile: remember the active one to come back to. */
+    fun enterQuietProfile(id: Int) {
+        val before = _settings.value.activeProfileId
+        switchProfile(id)
+        _settings.update { it.copy(profileReturnId = before) }
+    }
+
+    /** The quiet time is over: back to the profile used before it. */
+    fun leaveQuietProfile() {
+        val back = _settings.value.profileReturnId ?: return
+        _settings.update { it.copy(profileReturnId = null) }
+        if (_settings.value.profileName(back) != null) switchProfile(back)
+    }
+
+    private fun audioManager(): AudioManager = appContext.getSystemService(AudioManager::class.java)
 
     /** Settings: choosing a microphone also brings its values, even while not listening. */
     fun chooseMic(choice: MicChoice) {

@@ -55,13 +55,17 @@ fun SettingsScreen(
     settings: Settings,
     onSettingsChange: (Settings) -> Unit,
     onMicChoose: (MicChoice) -> Unit,
+    onSwitchProfile: (Int) -> Unit,
     nextTestStrength: AlertStrength,
     onTestVibration: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
-        SubScreenHeader(title = "Settings", onBack = onBack)
+        // The active profile stays in view: almost everything below belongs to it.
+        SubScreenHeader(title = "Settings", onBack = onBack) {
+            ProfileChooser(settings, onSwitchProfile, prefix = "Profile: ", color = Amber, fontSize = 14.sp)
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -69,7 +73,19 @@ fun SettingsScreen(
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            QuietTimeCard(settings = settings, onSettingsChange = onSettingsChange)
+            Card(spacing = 0.dp) {
+                SectionTitle(
+                    "Profile",
+                    InfoTexts(
+                        "Profile",
+                        "A profile keeps all settings below, e.g. for home or work.\n\n" +
+                            "Standard is fixed. Changes save by themselves.",
+                        HelpTopic.Profiles,
+                    ),
+                )
+                ProfileActions(settings, onSettingsChange)
+            }
+
 
             Card(spacing = 0.dp) {
                 SectionTitle(
@@ -185,6 +201,9 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = OnAmber),
                 ) { Text("Test vibration: ${nextTestStrength.label}", fontWeight = FontWeight.Bold) }
             }
+
+            // Global: the quiet times belong to no profile.
+            QuietTimeCard(settings = settings, onSettingsChange = onSettingsChange)
         }
     }
 }
@@ -382,6 +401,7 @@ fun SettingsScreenPreview() {
             settings = Settings(),
             onSettingsChange = {},
             onMicChoose = {},
+            onSwitchProfile = {},
             nextTestStrength = AlertStrength.Gentle,
             onTestVibration = {},
             onBack = {},

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profiles and several quiet times</title>
+<style>
+:root{--navy:#0F1424;--s1:#181F36;--s2:#212A47;--track:#2A3358;--text:#EEF0F8;--muted:#A3AACB;--amber:#F5B454;--onamber:#1A1405;--teal:#5DD6B5;--coral:#FF8A7A}
+*{box-sizing:border-box}
+body{margin:0;background:#070A14;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px}
+h1{font-size:20px;margin:0 0 6px}
+.lead{color:var(--muted);font-size:14px;margin:0 0 20px;max-width:1500px}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:13px;margin:0 0 8px 4px}
+.phone{width:360px;height:760px;background:var(--navy);border-radius:28px;padding:20px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;position:relative}
+.header{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+.header .sp{flex:1}
+.round{width:40px;height:40px;border-radius:50%;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.card{background:var(--s1);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.sky{height:150px;border-radius:22px;background:linear-gradient(#1E2647,#232C52);position:relative;overflow:hidden}
+.sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;background:#2B3460}
+.ele{position:absolute;left:110px;bottom:22px;width:110px;height:62px;background:#98A2C8;border-radius:50px 50px 18px 18px;z-index:1}
+.plot{height:150px;border-radius:14px;background:#0F1424;margin:0;position:relative}
+.plot .lim{position:absolute;left:0;right:0;top:40px;border-top:2px dashed var(--amber)}
+.handle{position:absolute;background:var(--amber);color:var(--onamber);font-size:11px;font-weight:700;border-radius:10px;padding:3px 7px}
+/* number box */
+.num{background:var(--s1);border-radius:22px;padding:12px 8px 8px 14px;display:flex;align-items:center;position:relative;min-height:112px}
+.play{width:66px;height:66px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;flex:none}
+.play.stop{background:var(--amber)}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center}
+.big{display:flex;align-items:center;gap:8px}
+.big b{font-size:44px;color:var(--teal)}
+.big small{color:var(--muted);font-size:12px;margin-top:14px}
+.sub{color:var(--muted);font-size:12px}
+.sub.st{color:var(--text)}
+.q{width:26px;height:26px;border-radius:50%;background:var(--s2);color:var(--muted);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;align-self:stretch;flex:none}
+.prof{color:var(--muted);font-size:12px;padding:6px 4px;display:flex;align-items:center;gap:2px;cursor:pointer;white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
+.prof b{font-weight:600}
+.under{display:flex;flex-direction:column;align-items:center;gap:2px}
+/* menu */
+.menu{position:absolute;right:20px;top:330px;width:210px;background:var(--s2);border-radius:16px;padding:6px 0;box-shadow:0 8px 30px #0008;z-index:5}
+.menu div{padding:10px 16px;font-size:14px;display:flex;justify-content:space-between}
+.menu .ro{color:var(--muted)}
+.menu .sel{color:var(--amber);font-weight:600}
+.menu hr{border:0;border-top:1px solid var(--track);margin:4px 0}
+/* settings */
+.sh{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}
+.title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
+.title .sp{flex:1}
+.switch{width:44px;height:26px;border-radius:13px;background:var(--amber);position:relative;flex:none}
+.switch::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--onamber)}
+.switch.off{background:var(--track)}
+.switch.off::after{right:auto;left:3px;background:var(--muted)}
+.switch.sm{width:38px;height:22px}
+.switch.sm::after{width:16px;height:16px}
+.qt{background:var(--s2);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.qt.dim{opacity:.5}
+.times{display:flex;align-items:center;gap:8px}
+.time{font-size:22px;font-weight:700;color:var(--amber)}
+.times .sp{flex:1}
+.days{display:flex;gap:5px;align-items:center}
+.d{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--track);color:var(--muted);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.d.on{background:var(--amber);border-color:var(--amber);color:var(--onamber)}
+.tag{font-size:11px;color:var(--teal);border:1px solid var(--teal);border-radius:8px;padding:1px 6px}
+.tagp{font-size:11px;color:var(--amber);border:1px solid var(--amber);border-radius:8px;padding:1px 6px}
+.add{color:var(--amber);font-weight:600;font-size:14px;padding:6px 2px}
+.opt{display:flex;align-items:center;gap:10px;font-size:14px;padding:3px 0}
+.radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);flex:none}
+.radio.on{border-color:var(--amber);box-shadow:inset 0 0 0 3px var(--s1),inset 0 0 0 9px var(--amber)}
+.field{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:6px 0;border-top:1px solid var(--track)}
+.field span:last-child{color:var(--amber);font-weight:600}
+.btns{display:flex;gap:14px;font-size:13px;color:var(--amber);font-weight:600;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:12px}
+.trash{color:var(--muted);font-size:16px}
+.note{color:var(--muted);font-size:12px;line-height:1.4;margin-top:8px;max-width:360px}
+</style>
+</head>
+<body>
+<h1>Profiles and several quiet times</h1>
+<p class="lead">Mockup for step 5b, static. Tap the weekday circles and the profile name ("Home ▾") to try them. Screens 1 and 2 compare where the profile name sits in the number box.</p>
+
+<div class="row">
+
+<!-- 1: main screen, profile below the ? -->
+<figure><figcaption>1 · Main screen: profile below the "?" (chosen)</figcaption>
+<div class="phone" id="p1">
+  <div class="header">Happy Silent Roommate<span class="sp"></span><div class="round">?</div><div class="round">⚙</div></div>
+  <div class="sky"><div class="ele"></div></div>
+  <div class="num">
+    <div class="play"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z" fill="#1A1405"/></svg></div>
+    <div class="mid">
+      <div class="big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3AACB" stroke-width="2"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.5h3" stroke-linecap="round"/></svg><b style="color:#A3AACB">–</b><small>dBFS</small></div>
+      <span class="sub st">Autostart Fri 23:30</span>
+      <span class="sub">No buzz yet</span>
+    </div>
+    <div class="side"><div class="q">?</div><div class="prof" onclick="toggleMenu('m1')"><b>Home</b>&nbsp;▾</div></div>
+  </div>
+  <div class="menu" id="m1" style="display:none">
+    <div class="ro"><span>Standard</span><span>fixed</span></div>
+    <div class="sel"><span>Home</span><span>✓</span></div>
+    <div><span>Work</span><span></span></div>
+    <hr>
+    <div style="color:var(--amber)">Manage profiles…</div>
+  </div>
+  <div class="card" style="padding:12px"><div class="plot"><div class="lim"></div><span class="handle" style="left:4px;top:30px">-35</span><span class="handle" style="right:6px;bottom:6px">4 s</span></div></div>
+</div>
+<p class="note">The profile name sits small and grey in the bottom-right corner. Long names end with "…". Tap: choose another profile.</p>
+</figure>
+
+<!-- 2: main screen, profile under the play button, listening -->
+<figure><figcaption>2 · Alternative: profile under the ▶/■ button</figcaption>
+<div class="phone">
+  <div class="header">Happy Silent Roommate<span class="sp"></span><div class="round">?</div><div class="round">⚙</div></div>
+  <div class="sky"><div class="ele"></div></div>
+  <div class="num">
+    <div class="under">
+      <div class="play stop"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="#1A1405"/></svg></div>
+      <div class="prof" style="padding:4px 0 0"><b>Work</b>&nbsp;▾</div>
+    </div>
+    <div class="mid">
+      <div class="big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EEF0F8" stroke-width="2"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M10.5 18.5h3" stroke-linecap="round"/></svg><b>-48</b><small>dBFS</small></div>
+      <span class="sub st">Autostop 17:00</span>
+      <span class="sub">No buzz yet</span>
+    </div>
+    <div class="side"><div class="q">?</div><div></div></div>
+  </div>
+  <div class="card" style="padding:12px"><div class="plot"><div class="lim" style="top:60px"></div><span class="handle" style="left:4px;top:50px">-40</span><span class="handle" style="right:6px;bottom:6px">2 s</span></div></div>
+</div>
+<p class="note">Here the quiet time "Mon–Fri 9:00–17:00" has switched to the profile Work. When it ends, the app goes back to the profile used before.</p>
+</figure>
+
+<!-- 3: settings top: profile card + quiet time list -->
+<figure><figcaption>3 · Settings: profile and quiet times</figcaption>
+<div class="phone">
+  <div class="sh">←&nbsp; Settings</div>
+  <div class="card">
+    <div class="title">Profile<span class="sp"></span><div class="q">?</div></div>
+    <div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px;font-weight:700;color:var(--amber)">Home ▾</span></div>
+    <div class="btns" style="flex-wrap:nowrap;gap:11px"><span>New</span><span>Copy</span><span>Rename</span><span>Delete</span><span>Reset to standard</span></div>
+  </div>
+  <div class="card">
+    <div class="title">Quiet times<span class="sp"></span><div class="q">?</div><div class="switch"></div></div>
+    <div class="qt">
+      <div class="times"><span class="time">22:00</span><span class="muted">–</span><span class="time">07:00</span><span class="sp"></span><div class="switch sm"></div></div>
+      <div class="days"><span class="d on">M</span><span class="d on">T</span><span class="d on">W</span><span class="d on">T</span><span class="d">F</span><span class="d">S</span><span class="d on">S</span></div>
+    </div>
+    <div class="qt">
+      <div class="times"><span class="time">23:30</span><span class="muted">–</span><span class="time">09:00</span><span class="sp"></span><div class="switch sm"></div></div>
+      <div class="days"><span class="d">M</span><span class="d">T</span><span class="d">W</span><span class="d">T</span><span class="d on">F</span><span class="d on">S</span><span class="d">S</span>&nbsp;<span class="tag">Reminder</span></div>
+    </div>
+    <div class="qt dim">
+      <div class="times"><span class="time">09:00</span><span class="muted">–</span><span class="time">17:00</span><span class="sp"></span><div class="switch sm off"></div></div>
+      <div class="days"><span class="d on">M</span><span class="d on">T</span><span class="d on">W</span><span class="d on">T</span><span class="d on">F</span><span class="d">S</span><span class="d">S</span>&nbsp;<span class="tagp">Work</span></div>
+    </div>
+    <div class="add">+ Add quiet time</div>
+    <span class="muted" style="margin-top:2px">Start for all</span>
+    <div class="opt"><span class="radio on"></span>Standby</div>
+    <div class="opt"><span class="radio"></span>Reminder</div>
+  </div>
+</div>
+<p class="note">Tags appear only when a quiet time differs: its own start mode (teal) or its own profile (orange). The third one is switched off and greyed. Tap a row to open it (screen 4).</p>
+</figure>
+
+<!-- 4: one quiet time opened -->
+<figure><figcaption>4 · One quiet time opened</figcaption>
+<div class="phone">
+  <div class="sh">←&nbsp; Settings</div>
+  <div class="card">
+    <div class="title">Quiet times<span class="sp"></span><div class="q">?</div><div class="switch"></div></div>
+    <div class="qt" style="border:1.5px solid var(--amber)">
+      <div class="times"><span class="time">09:00</span><span class="muted">–</span><span class="time">17:00</span><span class="sp"></span><div class="switch sm"></div></div>
+      <div class="days"><span class="d on">M</span><span class="d on">T</span><span class="d on">W</span><span class="d on">T</span><span class="d on">F</span><span class="d">S</span><span class="d">S</span></div>
+      <div class="field"><span>Start</span><span>As set for all ▾</span></div>
+      <div class="field"><span>Profile</span><span>Work ▾</span></div>
+      <div style="display:flex;justify-content:flex-end;padding-top:4px"><span class="trash">🗑</span></div>
+    </div>
+    <div class="qt">
+      <div class="times"><span class="time">22:00</span><span class="muted">–</span><span class="time">07:00</span><span class="sp"></span><div class="switch sm"></div></div>
+      <div class="days"><span class="d on">M</span><span class="d on">T</span><span class="d on">W</span><span class="d on">T</span><span class="d">F</span><span class="d">S</span><span class="d on">S</span></div>
+    </div>
+    <div class="add">+ Add quiet time</div>
+  </div>
+  <div class="card">
+    <div class="muted">Choices for "Start"</div>
+    <div class="opt"><span class="radio on"></span>As set for all</div>
+    <div class="opt"><span class="radio"></span>Standby</div>
+    <div class="opt"><span class="radio"></span>Reminder</div>
+    <div class="muted" style="margin-top:6px">Choices for "Profile"</div>
+    <div class="opt"><span class="radio"></span>Keep the active profile</div>
+    <div class="opt"><span class="radio"></span>Standard</div>
+    <div class="opt"><span class="radio"></span>Home</div>
+    <div class="opt"><span class="radio on"></span>Work</div>
+  </div>
+</div>
+<p class="note">Times, weekdays, start mode and profile per quiet time. The lower card only shows which choices the two drop-downs offer; in the app they open as small menus.</p>
+</figure>
+
+</div>
+<script>
+document.querySelectorAll('.d').forEach(d => d.addEventListener('click', () => d.classList.toggle('on')));
+function toggleMenu(id){const m=document.getElementById(id);m.style.display=m.style.display==='none'?'block':'none'}
+</script>
+</body>
+</html>
