@@ -56,7 +56,7 @@ Completed:
 - The notification shows the elephant's mood as a still picture (small at the side, big when
   expanded), only while the elephant is shown
 
-- Choice of microphone (testing stage, Bluetooth not yet tried on a real phone): automatic, the
+- Choice of microphone (tested with Bluetooth earbuds; a wired headset is not yet tested): automatic, the
   phone's own, a headset or USB microphone, or (experimental) a Bluetooth headset or speakerphone
   placed somewhere else. Each microphone, and each Bluetooth device by its name, keeps its own
   noise limit and averaging time; a new one starts with the values in use. If the chosen one is
@@ -81,7 +81,7 @@ Built step by step; each step is runnable on its own.
 - [x] Settings screen and in-app help (questions and answers)
 - [x] Elephant mascot animation, with a choice of elephant, plot or both
 - [x] Elephant pictures in the notification
-- [ ] Choice of microphone, including Bluetooth, with its own values per microphone (testing)
+- [x] Choice of microphone, including Bluetooth, with its own values per microphone
 - [ ] Several quiet windows and weekdays
 - [ ] More settings: choice of vibration patterns, pause button, units
 - [ ] German translation (move the texts into `strings.xml`)
@@ -115,8 +115,6 @@ the microphone, vibration and notification permissions, no Google services, so i
 ## Development
 
 This project is developed by Lena.
-
-Planning, documentation and development support are partially assisted by Microsoft Copilot.
 
 ## License
 
