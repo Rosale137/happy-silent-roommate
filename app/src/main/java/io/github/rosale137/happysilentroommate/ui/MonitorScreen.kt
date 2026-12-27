@@ -334,10 +334,9 @@ private fun LevelCard(
             }
             InfoButton(
                 title = "Listening",
-                text = "▶ starts listening: the app checks the noise level and buzzes, also with the " +
-                    "screen off, until you tap ■. The symbol before the number shows which " +
-                    "microphone measures; tap it for details. In the plot, drag the dashed line to " +
-                    "set the noise limit.",
+                text = "▶ starts listening, ■ stops it. The app also listens with the screen off.\n\n" +
+                    "The symbol shows which microphone measures. Tap it for details.\n\n" +
+                    "In the plot, drag the dashed line to set the noise limit.",
                 more = HelpTopic.WhenListening,
                 modifier = Modifier.align(Alignment.Top),
             )

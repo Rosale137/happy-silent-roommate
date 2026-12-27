@@ -76,7 +76,7 @@ fun SettingsScreen(
                     "Display",
                     InfoTexts(
                         "Display",
-                        "What the main screen shows above and below the noise level.",
+                        "What the main screen shows above and below the number.",
                         HelpTopic.Elephant,
                     ),
                 )
@@ -108,9 +108,9 @@ fun SettingsScreen(
                     "Microphone",
                     InfoTexts(
                         "Microphone",
-                        "Which microphone measures the noise. Bluetooth uses the Bluetooth device " +
-                            "whenever it is connected, otherwise the phone's. Each microphone keeps " +
-                            "its own noise limit and averaging time, set in the plot while it is in use.",
+                        "Which microphone measures. Headset and Bluetooth: whenever connected, " +
+                            "otherwise the phone's.\n\n" +
+                            "Each microphone keeps its own noise limit and averaging time.",
                         HelpTopic.Microphone,
                     ),
                 )
@@ -134,9 +134,8 @@ fun SettingsScreen(
                     "Buzzing",
                     InfoTexts(
                         "Buzzing",
-                        "Too loud: buzz. Still too loud: the next buzzes come faster and stronger. " +
-                            "The flash: the elephant's sky and the number (only the number if the " +
-                            "elephant is hidden), the whole screen in coral, or off.",
+                        "Too loud: buzz. Still too loud: the buzzes come faster and stronger.\n\n" +
+                            "The screen can flash along with each buzz.",
                         HelpTopic.WhenBuzz,
                     ),
                 )
@@ -156,15 +155,15 @@ fun SettingsScreen(
                     onChange = { onSettingsChange(settings.copy(hysteresisDb = it.roundToInt().toFloat())) },
                     info = InfoTexts(
                         "Calm-down margin",
-                        "How far below the noise limit you have to get to count as quiet again " +
-                            "(the dotted line in the plot).",
+                        "How far below the noise limit you have to get to count as quiet again: " +
+                            "the dotted line in the plot.",
                         HelpTopic.CalmDown,
                     ),
                 )
                 Text("Flash along with a buzz", modifier = Modifier.padding(top = 8.dp))
                 ModeOption(
                     selected = settings.flashMode == FlashMode.Boxes,
-                    title = "Elephant's sky and number",
+                    title = "Number (and elephant's sky)",
                     onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.Boxes)) },
                 )
                 ModeOption(
@@ -323,26 +322,33 @@ private fun CheckOption(
             enabled = enabled,
             colors = CheckboxDefaults.colors(checkedColor = Amber, checkmarkColor = OnAmber, uncheckedColor = TextMuted),
         )
-        Text(title, color = if (enabled) TextPrimary else TextMuted.copy(alpha = 0.6f), modifier = Modifier.padding(start = 4.dp))
+        Text(title, color = if (enabled) TextPrimary else TextMuted.copy(alpha = 0.6f), modifier = Modifier.padding(start = 8.dp))
     }
 }
 
 @Composable
 internal fun ModeOption(selected: Boolean, title: String, detail: String? = null, onSelect: () -> Unit) {
-    Row(
+    // The circle sits level with the first line; details go beneath the name.
+    Column(
         Modifier
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = Amber, unselectedColor = TextMuted),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(title, color = TextPrimary)
-            if (detail != null) Text(detail, color = TextMuted, fontSize = 13.sp)
+        Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(selectedColor = Amber, unselectedColor = TextMuted),
+            )
+            Text(title, color = TextPrimary, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        }
+        if (detail != null) {
+            Text(
+                detail,
+                color = TextMuted,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(start = 32.dp, bottom = 4.dp),
+            )
         }
     }
 }
