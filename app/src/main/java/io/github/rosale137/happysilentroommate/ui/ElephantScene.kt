@@ -1,6 +1,16 @@
 package io.github.rosale137.happysilentroommate.ui
 
 import android.os.SystemClock
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -108,6 +118,42 @@ fun ElephantScene(
 private const val FRAME_NANOS = 30_000_000L
 private const val RESTING_FRAME_NANOS = 63_000_000L
 
+/** The still pictures for the notification, one per mood. */
+enum class ScenePicture { Sleeping, Awake, Shush, Trumpet, Stamp }
+
+/** Which still picture fits the state: the same order as the animation, in fewer steps. */
+fun scenePicture(
+    listening: Boolean, aboveLimit: Boolean, urgencyStage: Int, loudStretch: Boolean, quietSinceMs: Long?, nowMs: Long,
+): ScenePicture {
+    if (!listening) return ScenePicture.Sleeping
+    // The stage has already gone up by one with each buzz.
+    if ((aboveLimit || loudStretch) && urgencyStage > 0) {
+        return when {
+            urgencyStage <= 2 -> ScenePicture.Shush
+            urgencyStage <= 4 -> ScenePicture.Trumpet
+            else -> ScenePicture.Stamp
+        }
+    }
+    return if (AlertPolicy.smoothUrgency(urgencyStage, loudStretch, quietSinceMs, nowMs) > 0.0) ScenePicture.Awake
+    else ScenePicture.Sleeping
+}
+
+/** Scene sections for the pictures: wide for the expanded notification, square for the icon. */
+val WIDE_VIEW = Rect(45f, 40f, 275f, 155f)
+val SQUARE_VIEW = Rect(84f, 34f, 220f, 170f)
+
+/** Draws [picture] into a new bitmap of [width] x [height] pixels, showing [view] of the scene. */
+fun renderScenePicture(context: Context, picture: ScenePicture, width: Int, height: Int, view: Rect): Bitmap {
+    val density = Density(context)
+    val measurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
+    val image = ImageBitmap(width, height, ImageBitmapConfig.Argb8888)
+    val scene = ElephantAnimator().apply { still(picture) }
+    CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), Size(width.toFloat(), height.toFloat())) {
+        scene.draw(this, measurer, 0f, view)
+    }
+    return image.asAndroidBitmap()
+}
+
 private enum class Mood { Off, Sleep, Dozing, Drowsy, Calming, Upset, Shush, Trumpet, Stampede }
 
 private enum class Zone { Quiet, Near, Loud }
@@ -127,10 +173,7 @@ private class Note(
 private class Star(val x: Float, val y: Float, val r: Float, val phase: Float)
 
 // Scene coordinates, the same as the mockup's SVG viewBox.
-private const val VIEW_X = 45f
-private const val VIEW_Y = 20f
-private const val VIEW_W = 230f
-private const val VIEW_H = 140f
+private val FULL_VIEW = Rect(45f, 20f, 275f, 160f)
 private const val EL_X = 135f
 private const val HEAD_X = EL_X + 32f
 private const val HOLE = 246f
@@ -193,7 +236,7 @@ private val HOLE_CLIP = Path().apply {
 }
 
 /** All the moving parts; [step] advances them, [draw] paints them. */
-private class ElephantAnimator {
+internal class ElephantAnimator {
     private var t = 0f
     private val rnd = Random(7)
 
@@ -260,6 +303,36 @@ private class ElephantAnimator {
     val resting: Boolean
         get() = (mood == Mood.Sleep || mood == Mood.Off) && !moving && h == 0f && notes.isEmpty() &&
             dust.isEmpty() && (sink < 0.01f || sink >= 1f) && lie > 0.99f && trunkUp < 0.01f && bubble < 0.01f
+
+    /** Puts everything into the fixed pose of [picture], for a still picture. */
+    fun still(picture: ScenePicture) {
+        t = 10f
+        mx = 200f; face = -1f; zone = Zone.Quiet; moving = false; earAmp = 0f; eye = 1f
+        when (picture) {
+            ScenePicture.Sleeping -> {
+                mood = Mood.Sleep; lie = 1f; eye = 0f
+                zs += listOf(t - 0.5f, t - 1.9f)
+            }
+            ScenePicture.Awake -> { mood = Mood.Calming; lie = 1f }
+            ScenePicture.Shush -> {
+                mood = Mood.Shush; lie = 0f; shush = 1f; bubble = 1f; spread = 0.5f
+                freeze = true; zone = Zone.Loud
+            }
+            ScenePicture.Trumpet -> {
+                mood = Mood.Trumpet; lie = 0f; trunkUp = 1f; headTilt = -16f; spread = 1f; anger = 0.7f
+                paw = 1f; zone = Zone.Loud
+                notes += Note(mx - 12f, GROUND - 16f, t - 1.0f, 12f, CoralNote, "♪")
+            }
+            ScenePicture.Stamp -> {
+                mood = Mood.Stampede; lie = 0f; trunkUp = 1f; headTilt = -12f; spread = 1f; anger = 1f
+                stomp = 1f; phase = 1f; zone = Zone.Loud; h = 6f; hopH = 12f; rear = 1f
+                notes += Note(mx - 12f, GROUND - 22f, t - 0.7f, 13f, CoralNote, "♫")
+                notes += Note(mx - 12f, GROUND - 22f, t - 1.6f, 14f, CoralNote, "♪")
+                dust += Dust(EL_X - 21f, 149f, 7f, 0.4f, 0f)
+                dust += Dust(EL_X + 17f, 149f, 6f, 0.35f, 0f)
+            }
+        }
+    }
 
     fun onBuzz(strength: AlertStrength) {
         val kind = when (strength) {
@@ -469,11 +542,11 @@ private class ElephantAnimator {
 
     // ---------- drawing ----------
 
-    fun draw(scope: DrawScope, measurer: TextMeasurer, flash: Float) = with(scope) {
+    fun draw(scope: DrawScope, measurer: TextMeasurer, flash: Float, view: Rect = FULL_VIEW) = with(scope) {
         drawRect(Sky)
-        val s = min(size.width / VIEW_W, size.height / VIEW_H)
-        val ox = (size.width - VIEW_W * s) / 2f - VIEW_X * s
-        val oy = (size.height - VIEW_H * s) / 2f - VIEW_Y * s
+        val s = min(size.width / view.width, size.height / view.height)
+        val ox = (size.width - view.width * s) / 2f - view.left * s
+        val oy = (size.height - view.height * s) / 2f - view.top * s
         withTransform({ translate(ox, oy); scale(s, s, Offset.Zero) }) {
             val calm = mood == Mood.Sleep || mood == Mood.Off || mood == Mood.Drowsy || mood == Mood.Dozing
             stars.forEach {

@@ -53,8 +53,12 @@ Completed:
   and below; in the settings you choose what is shown and which is on top. The animation runs
   only while the app is visible, at 30 frames a second (15 while everything rests)
 
+- The notification shows the elephant's mood as a still picture (small at the side, big when
+  expanded), only while the elephant is shown
+
 Next:
-- Elephant pictures in the notification (one still picture per mood, only when the elephant is shown)
+- Choice of microphone: automatic, the phone's own, a headset or USB microphone, or (experimental)
+  a Bluetooth microphone placed somewhere else; one noise limit per microphone
 - Several quiet windows and weekdays
 
 ## Planned Features
@@ -70,7 +74,8 @@ Built step by step; each step is runnable on its own.
 - [x] Quiet time with automatic start and stop (one daily window)
 - [x] Settings screen and in-app help (questions and answers)
 - [x] Elephant mascot animation, with a choice of elephant, plot or both
-- [ ] Elephant pictures in the notification
+- [x] Elephant pictures in the notification
+- [ ] Choice of microphone, including Bluetooth, with one limit per microphone
 - [ ] Several quiet windows and weekdays
 - [ ] More settings: choice of vibration patterns, pause button, units
 - [ ] German translation (move the texts into `strings.xml`)

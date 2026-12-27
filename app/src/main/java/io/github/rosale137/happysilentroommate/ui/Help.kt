@@ -91,7 +91,9 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "first buzzes it says \"Shhh!\", then it trumpets, then it stamps, the same order " +
                 "as the buzzes get stronger. When it is quiet again it calms down slowly, one step " +
                 "per 10 seconds, lies down and goes back to sleep.\n\n" +
-                "In the settings you can hide the elephant or the plot, and choose which one is on top."
+                "In the settings you can hide the elephant or the plot, and choose which one is on top. " +
+                "Hiding the elephant saves a little battery while the app is open. In the background " +
+                "and with the screen off it costs nothing: it only moves while you look at it."
         },
     ),
     PlotLines(

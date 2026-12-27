@@ -6,6 +6,13 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.os.SystemClock
+import io.github.rosale137.happysilentroommate.ui.SQUARE_VIEW
+import io.github.rosale137.happysilentroommate.ui.ScenePicture
+import io.github.rosale137.happysilentroommate.ui.WIDE_VIEW
+import io.github.rosale137.happysilentroommate.ui.renderScenePicture
+import io.github.rosale137.happysilentroommate.ui.scenePicture
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -66,6 +73,10 @@ class MonitorService : Service() {
                 NotificationContent(
                     status, state.aboveLimit, state.alertCount, state.lastAlertAt, state.micError,
                     s.quietStartMin, s.quietEndMin,
+                    picture = if (!s.showElephant) null else scenePicture(
+                        status.listening, state.aboveLimit, state.urgencyStage, state.loudStretch,
+                        state.quietSinceMs, SystemClock.elapsedRealtime(),
+                    ),
                 )
             }.distinctUntilChanged().collect { if (inForeground) notify(buildNotification(it)) }
         }
@@ -170,7 +181,10 @@ class MonitorService : Service() {
         try {
             val s = MonitorEngine.settings.value
             val notification = buildNotification(
-                NotificationContent(ServiceStatus.Waiting, false, 0, null, null, s.quietStartMin, s.quietEndMin),
+                NotificationContent(
+                    ServiceStatus.Waiting, false, 0, null, null, s.quietStartMin, s.quietEndMin,
+                    picture = if (s.showElephant) ScenePicture.Sleeping else null,
+                ),
             )
             // The microphone service type exists from Android 11; older versions take no type.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -195,7 +209,32 @@ class MonitorService : Service() {
         val micError: String?,
         val quietStartMin: Int,
         val quietEndMin: Int,
+        /** The elephant picture, null while the elephant is hidden. */
+        val picture: ScenePicture?,
     )
+
+    /** Each picture is drawn once and then reused: icon (collapsed) and wide (expanded). */
+    private val pictures = HashMap<ScenePicture, Pair<Bitmap, Bitmap>>()
+
+    private fun picturesFor(picture: ScenePicture) = pictures.getOrPut(picture) {
+        Pair(
+            renderScenePicture(this, picture, ICON_PX, ICON_PX, SQUARE_VIEW),
+            renderScenePicture(this, picture, WIDE_W_PX, WIDE_H_PX, WIDE_VIEW),
+        )
+    }
+
+    /** The elephant in the notification: small at the side, big when expanded. */
+    private fun NotificationCompat.Builder.withPicture(picture: ScenePicture?, summary: String) = apply {
+        if (picture == null) return@apply
+        val (icon, wide) = picturesFor(picture)
+        setLargeIcon(icon)
+        setStyle(
+            NotificationCompat.BigPictureStyle()
+                .bigPicture(wide)
+                .bigLargeIcon(null as Bitmap?)
+                .setSummaryText(summary),
+        )
+    }
 
     private fun buildNotification(c: NotificationContent): Notification {
         val openApp = PendingIntent.getActivity(
@@ -211,6 +250,7 @@ class MonitorService : Service() {
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Waiting for quiet time")
                 .setContentText("Listens from $start to $end. Microphone off until then.")
+                .withPicture(c.picture, "Listens from $start to $end")
                 .setContentIntent(openApp)
                 .addAction(0, "Turn off", command(ACTION_TURN_OFF, 3))
                 .setOngoing(true)
@@ -238,6 +278,7 @@ class MonitorService : Service() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
+            .withPicture(c.picture, text)
             .setContentIntent(openApp)
             .addAction(
                 0,
@@ -279,6 +320,9 @@ class MonitorService : Service() {
         private const val MAX_LISTEN_MS = 12 * 60 * 60 * 1000L
 
         private const val CORAL = 0xFFFF8A7A.toInt()
+        private const val ICON_PX = 256
+        private const val WIDE_W_PX = 1024
+        private const val WIDE_H_PX = 512
         private const val AMBER = 0xFFF5B454.toInt()
 
         /** "Start listening" by hand. Call only while the app is on screen. */
