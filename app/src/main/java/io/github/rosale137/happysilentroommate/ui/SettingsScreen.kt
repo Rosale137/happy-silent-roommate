@@ -108,8 +108,9 @@ fun SettingsScreen(
                     "Microphone",
                     InfoTexts(
                         "Microphone",
-                        "Which microphone measures the noise. Each one keeps its own noise limit " +
-                            "and averaging time, changed as usual in the plot while it is in use.",
+                        "Which microphone measures the noise. Bluetooth uses the Bluetooth device " +
+                            "whenever it is connected, otherwise the phone's. Each microphone keeps " +
+                            "its own noise limit and averaging time, set in the plot while it is in use.",
                         HelpTopic.Microphone,
                     ),
                 )
@@ -133,7 +134,9 @@ fun SettingsScreen(
                     "Buzzing",
                     InfoTexts(
                         "Buzzing",
-                        "Too loud: buzz. Still too loud: the next buzzes come faster and stronger.",
+                        "Too loud: buzz. Still too loud: the next buzzes come faster and stronger. " +
+                            "The flash: the elephant's sky and the number (only the number if the " +
+                            "elephant is hidden), the whole screen in coral, or off.",
                         HelpTopic.WhenBuzz,
                     ),
                 )
@@ -162,19 +165,16 @@ fun SettingsScreen(
                 ModeOption(
                     selected = settings.flashMode == FlashMode.Boxes,
                     title = "Elephant's sky and number",
-                    detail = "Only the number box if the elephant is hidden",
                     onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.Boxes)) },
                 )
                 ModeOption(
                     selected = settings.flashMode == FlashMode.WholeScreen,
                     title = "Whole screen",
-                    detail = "A coral wash over everything",
                     onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.WholeScreen)) },
                 )
                 ModeOption(
                     selected = settings.flashMode == FlashMode.Off,
                     title = "Off",
-                    detail = "Only the vibration",
                     onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.Off)) },
                 )
                 Button(
@@ -328,7 +328,7 @@ private fun CheckOption(
 }
 
 @Composable
-internal fun ModeOption(selected: Boolean, title: String, detail: String, onSelect: () -> Unit) {
+internal fun ModeOption(selected: Boolean, title: String, detail: String? = null, onSelect: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -342,7 +342,7 @@ internal fun ModeOption(selected: Boolean, title: String, detail: String, onSele
         )
         Column(Modifier.weight(1f)) {
             Text(title, color = TextPrimary)
-            Text(detail, color = TextMuted, fontSize = 13.sp)
+            if (detail != null) Text(detail, color = TextMuted, fontSize = 13.sp)
         }
     }
 }
@@ -351,21 +351,19 @@ internal fun ModeOption(selected: Boolean, title: String, detail: String, onSele
  * The saved values under each microphone, "−35 dBFS · 4 s", the one in use marked. Bluetooth lists
  * every device used so far.
  */
-private fun micValuesText(settings: Settings, choice: MicChoice): String {
+private fun micValuesText(settings: Settings, choice: MicChoice): String? {
     fun values(key: String): String? = settings.valuesOf(key)?.let { v ->
         val seconds = if (v.windowSeconds % 1f == 0f) v.windowSeconds.toInt().toString() else "%.1f".format(v.windowSeconds)
         "${v.limitDb.roundToInt().toString().replace('-', '−')} dBFS · $seconds s" +
             if (key == settings.activeMic) " · in use" else ""
     }
-    val unused = "Not used yet: starts with the values in use"
     return when (choice) {
-        MicChoice.Automatic -> values(MicTarget.AUTOMATIC) ?: unused
-        MicChoice.Phone -> values(MicTarget.PHONE) ?: unused
-        MicChoice.Headset -> values(MicTarget.HEADSET) ?: unused
+        MicChoice.Automatic -> values(MicTarget.AUTOMATIC)
+        MicChoice.Phone -> values(MicTarget.PHONE)
+        MicChoice.Headset -> values(MicTarget.HEADSET)
         MicChoice.Bluetooth -> {
             val keys = (settings.micValues.keys + settings.activeMic).filter { MicTarget.bluetoothName(it) != null }.sorted()
-            if (keys.isEmpty()) "No device used yet: starts with the values in use"
-            else keys.joinToString("\n") { "${MicTarget.bluetoothName(it)}: ${values(it)}" }
+            keys.takeIf { it.isNotEmpty() }?.joinToString("\n") { "${MicTarget.bluetoothName(it)}: ${values(it)}" }
         }
     }
 }

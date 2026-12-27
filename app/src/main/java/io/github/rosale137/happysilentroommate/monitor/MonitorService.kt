@@ -73,7 +73,7 @@ class MonitorService : Service() {
                 NotificationContent(
                     status, state.aboveLimit, state.alertCount, state.lastAlertAt, state.micError,
                     s.quietStartMin, s.quietEndMin,
-                    micLost = if (state.micLost && status.listening) state.micNote else null,
+                    micLost = if (state.showLost && status.listening) state.micNote else null,
                     picture = if (!s.showElephant) null else scenePicture(
                         status.listening, state.aboveLimit, state.urgencyStage, state.loudStretch,
                         state.quietSinceMs, SystemClock.elapsedRealtime(),

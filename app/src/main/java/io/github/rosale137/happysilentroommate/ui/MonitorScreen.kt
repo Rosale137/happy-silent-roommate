@@ -281,7 +281,7 @@ private fun LevelCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     MicSymbol(
                         kind = if (status.listening) state.micKind ?: MicKind.Phone else MicKind.ofKey(settings.activeMic),
-                        lostKind = if (status.listening && state.micLost) state.lostKind else null,
+                        lostKind = if (status.listening && state.showLost) state.lostKind else null,
                         active = status.listening,
                         onClick = onMicSymbolTap,
                     )
@@ -356,12 +356,12 @@ private fun StartStopButton(
         ServiceStatus.ListeningManual -> "Stop listening" to onStopListening
     }
     val listening = status.listening
-    val symbol = if (listening) TextPrimary else MaterialTheme.colorScheme.onPrimary
+    val symbol = MaterialTheme.colorScheme.onPrimary
     Box(
         Modifier
             .size(76.dp)
             .clip(CircleShape)
-            .background(if (listening) Surface2 else Teal)
+            .background(if (listening) Amber else Teal)
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,

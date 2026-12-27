@@ -81,7 +81,12 @@ data class MonitorState(
     val micKind: MicKind? = null,
     /** The kind that was lost, while [micLost]. */
     val lostKind: MicKind? = null,
-)
+    /** The user closed the message about the lost microphone: show the phone's as normal. */
+    val lostSeen: Boolean = false,
+) {
+    /** Show the lost microphone (red symbol, notification) until the user has seen it. */
+    val showLost: Boolean get() = micLost && !lostSeen
+}
 
 /**
  * The one place that listens, decides and buzzes. Lives as long as the app process, so the
@@ -201,7 +206,7 @@ object MonitorEngine {
             _settings.update { it.withActiveMic(target.key) }
             val lostKind = if (lost) before?.takeIf { !it.standIn }?.let { MicKind.ofKey(it.key) } ?: _state.value.lostKind else null
             _state.update {
-                it.copy(micNote = micNote(target, lost), micLost = lost, lostKind = lostKind, micError = null, micKind = MicKind.ofKey(target.key))
+                it.copy(micNote = micNote(target, lost), micLost = lost, lostKind = lostKind, lostSeen = false, micError = null, micKind = MicKind.ofKey(target.key))
             }
             popupFor(before, target, lost)?.let { _micMessage.value = it }
             coroutineScope {
@@ -246,6 +251,7 @@ object MonitorEngine {
 
     fun closeMicMessage() {
         _micMessage.value = null
+        _state.update { if (it.micLost) it.copy(lostSeen = true) else it }
     }
 
     /** Shows [text] in the popup again, e.g. after a tap on the microphone symbol. */

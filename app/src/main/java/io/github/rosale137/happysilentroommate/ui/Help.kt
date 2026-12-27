@@ -74,9 +74,13 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "Which microphone does the app use?",
         {
             "You choose in Settings, under Microphone. Automatic: Android decides, usually the " +
-                "phone's own microphone; a plugged-in headset takes over. Phone's microphone: always " +
-                "the built-in one. Headset or USB microphone: a wired or USB headset.\n\n" +
-                "Bluetooth (experimental): a Bluetooth headset or speakerphone with a microphone. " +
+                "phone's own microphone; a plugged-in headset takes over. A Bluetooth microphone is " +
+                "never used here: Android saves it for calls. Phone's microphone: always the " +
+                "built-in one. Headset or USB microphone: a wired or USB headset if one is plugged " +
+                "in, otherwise the phone's.\n\n" +
+                "Bluetooth (experimental): the Bluetooth device whenever it is connected, otherwise " +
+                "the phone's microphone; it switches by itself when the device comes or goes. For a " +
+                "headset or speakerphone with a microphone. " +
                 "Put it where the noise matters, for example by the wall or the door, while the " +
                 "phone stays with you and buzzes. The app uses the device's call connection: the " +
                 "sound quality is lower (enough for measuring), the device can't play music " +
@@ -92,7 +96,8 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "Automatic it shows the one Android really uses, so you notice when a plugged-in " +
                 "headset takes over. White while listening, grey while not.\n\n" +
                 "Red and crossed out, with a small phone next to it: the chosen microphone got lost " +
-                "and the phone's is measuring instead.\n\n" +
+                "and the phone's is measuring instead. Once you close the message, the symbol shows " +
+                "the phone again.\n\n" +
                 "Tap the symbol to see it in words. A message also pops up whenever the microphone " +
                 "changes; it stays until you close it with ×, so you don't miss it."
         },
@@ -191,8 +196,10 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         {
             "As soon as the averaged noise level (the thick line) goes above the noise limit " +
                 "(the dashed line). While it stays above, the phone reminds you again, faster " +
-                "and stronger each time: first a soft tap, then two taps, then a long buzz. The " +
-                "elephant's sky and the number flash along (in Settings: the whole screen, or off).\n\n" +
+                "and stronger each time: first a soft tap, then two taps, then a long buzz.\n\n" +
+                "The screen flashes along, as set in Settings: the elephant's sky and the number " +
+                "(only the number if the elephant is hidden), the whole screen in coral, or off " +
+                "(only the vibration).\n\n" +
                 "With your settings: buzz, then after ${reminderSequenceText(it)}.\n\n" +
                 "You can change the speed in Settings."
         },
