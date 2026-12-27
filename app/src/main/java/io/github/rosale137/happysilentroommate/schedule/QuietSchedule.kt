@@ -68,8 +68,15 @@ data class Block(val startMs: Long, val endMs: Long, val occurrences: List<Occur
 /**
  * The week of quiet times, computed from the clock. Pure logic, no Android, so it can be
  * unit-tested. Clock times are built from calendar fields, so daylight-saving changes are right.
+ *
+ * @param stoppedAtMs set by Stop: quiet times that started up to then are over, one that starts
+ *   later still runs, even if it overlaps them.
  */
-class QuietSchedule(private val times: List<QuietTime>, private val modeForAll: AutoMode) {
+class QuietSchedule(
+    private val times: List<QuietTime>,
+    private val modeForAll: AutoMode,
+    private val stoppedAtMs: Long = 0L,
+) {
 
     private fun effectiveMode(t: QuietTime) = t.mode ?: modeForAll
 
@@ -102,6 +109,7 @@ class QuietSchedule(private val times: List<QuietTime>, private val modeForAll: 
     fun blocks(nowMs: Long, zone: TimeZone): List<Block> {
         val result = mutableListOf<Block>()
         for (o in occurrences(nowMs, zone)) {
+            if (o.startMs <= stoppedAtMs) continue
             val last = result.lastOrNull()
             if (last != null && o.startMs <= last.endMs) {
                 result[result.size - 1] = last.copy(endMs = maxOf(last.endMs, o.endMs), occurrences = last.occurrences + o)

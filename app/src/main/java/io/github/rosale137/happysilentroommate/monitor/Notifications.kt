@@ -24,6 +24,8 @@ object Notifications {
 
     const val ID_SERVICE = 1
     private const val ID_REMINDER = 2
+    private const val ID_ENDED = 3
+    private const val ENDED_SHOWN_MS = 60 * 60 * 1000L
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -61,6 +63,40 @@ object Notifications {
         title = "Tap to switch the quiet time on again",
         text = "After a restart, Android needs one tap before the app may use the microphone.",
     )
+
+    /** Reminder mode: the quiet time is over. Silent, can be swiped away, gone after an hour. */
+    @SuppressLint("MissingPermission") // Without the permission the message is simply not shown.
+    fun showEnded(context: Context, endMs: Long, buzzes: Int) {
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+        val open = PendingIntent.getActivity(
+            context, 3,
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Quiet time ended at ${QuietSchedule.clock(endMs, TimeZone.getDefault())}")
+            .setContentText(
+                when (buzzes) {
+                    0 -> "No buzz"
+                    1 -> "1 buzz"
+                    else -> "$buzzes buzzes"
+                },
+            )
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setSilent(true)
+            .setTimeoutAfter(ENDED_SHOWN_MS)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+        manager.notify(ID_ENDED, notification)
+    }
+
+    fun cancelEnded(context: Context) {
+        NotificationManagerCompat.from(context).cancel(ID_ENDED)
+    }
 
     fun cancelReminder(context: Context) {
         NotificationManagerCompat.from(context).cancel(ID_REMINDER)

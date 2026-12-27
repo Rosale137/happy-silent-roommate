@@ -364,7 +364,7 @@ private fun LevelCard(
     }
 }
 
-/** Big round ▶ (start) or ■ (stop; during the quiet time: stop for tonight). */
+/** Big round ▶ (start) or ■ (stop; during a quiet time: stop until the next one). */
 @Composable
 private fun StartStopButton(
     status: ServiceStatus,
@@ -375,7 +375,7 @@ private fun StartStopButton(
     val (label, onClick) = when (status) {
         ServiceStatus.Off -> "Start listening" to onStartListening
         ServiceStatus.Waiting -> "Start listening now" to onStartListening
-        ServiceStatus.ListeningAuto -> "Stop for tonight" to onStopForTonight
+        ServiceStatus.ListeningAuto -> "Stop until next time" to onStopForTonight
         ServiceStatus.ListeningManual -> "Stop listening" to onStopListening
     }
     val listening = status.listening

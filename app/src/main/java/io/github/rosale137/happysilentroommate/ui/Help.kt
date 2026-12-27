@@ -245,7 +245,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "A quiet time past midnight belongs to the day it starts: Fri 22:00–07:00 ends " +
                 "on Saturday morning.\n\n" +
                 "Outside them, ▶ starts listening by hand. During them, ■ stops until the next " +
-                "quiet time."
+                "quiet time, also when that one overlaps."
         },
     ),
     QuietTimeOptions(

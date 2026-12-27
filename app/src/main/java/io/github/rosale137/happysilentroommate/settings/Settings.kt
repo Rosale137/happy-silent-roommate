@@ -82,6 +82,8 @@ data class Settings(
     val activeProfileId: Int = Profile.STANDARD_ID,
     /** While a quiet time listens with its own profile: the profile to go back to afterwards. */
     val profileReturnId: Int? = null,
+    /** Quiet times that started up to then were stopped by hand, see [QuietSchedule]. Not saved. */
+    val quietStoppedAtMs: Long = 0L,
 ) {
     /**
      * Makes [key] the microphone in use: the current values are kept for the previous one, and
@@ -105,7 +107,8 @@ data class Settings(
     fun valuesOf(key: String): MicValues? =
         if (key == activeMic) MicValues(limitDb, windowSeconds) else micValues[key]
 
-    val schedule: QuietSchedule get() = QuietSchedule(if (autoEnabled) quietTimes else emptyList(), autoMode)
+    val schedule: QuietSchedule
+        get() = QuietSchedule(if (autoEnabled) quietTimes else emptyList(), autoMode, quietStoppedAtMs)
 
     /** The integration time in 100 ms chunks. */
     val windowChunks: Int

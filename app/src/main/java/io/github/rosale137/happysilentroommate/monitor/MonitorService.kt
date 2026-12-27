@@ -19,6 +19,7 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.rosale137.happysilentroommate.MainActivity
 import io.github.rosale137.happysilentroommate.R
@@ -57,11 +58,11 @@ class MonitorService : Service() {
     private var listenJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
-    /** "Stop for tonight": no automatic listening before this time. */
-    private var skipUntilMs = 0L
-
     /** Reminder tapped: listen through the current quiet time, until this time. */
     private var confirmedUntilMs = 0L
+
+    /** While a quiet time listens: when it ends. 0 otherwise. */
+    private var quietEndMs = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -96,8 +97,10 @@ class MonitorService : Service() {
             ACTION_START_AUTO -> {
                 if (!goForeground()) return START_NOT_STICKY
                 if (mode == null) mode = Mode.Auto
-                skipUntilMs = 0L
-                if (intent.getBooleanExtra(EXTRA_CONFIRM, false)) {
+                val confirm = intent.getBooleanExtra(EXTRA_CONFIRM, false)
+                // A tap for a quiet time that began after Stop must not bring back the stopped one.
+                if (!confirm || currentBlock(MonitorEngine.settings.value) == null) setStoppedAt(0L)
+                if (confirm) {
                     confirmedUntilMs = currentBlock(MonitorEngine.settings.value)?.endMs ?: 0L
                 }
                 evaluate()
@@ -105,13 +108,13 @@ class MonitorService : Service() {
             ACTION_RECHECK -> if (mode != null) evaluate() else stopSelf()
             ACTION_STOP -> stopByHand()
             ACTION_STOP_TONIGHT -> {
-                skipUntilMs = currentBlock(MonitorEngine.settings.value)?.endMs ?: System.currentTimeMillis()
                 mode = Mode.Auto
+                stopRunningQuietTimes()
                 evaluate()
             }
             ACTION_TURN_OFF -> {
                 MonitorEngine.updateSettings(MonitorEngine.settings.value.copy(autoEnabled = false))
-                stopSelf()
+                endService()
             }
             else -> if (mode == null) stopSelf()
         }
@@ -133,13 +136,41 @@ class MonitorService : Service() {
     private fun stopByHand() {
         val s = MonitorEngine.settings.value
         if (mode != null && s.schedule.usesStandby) {
-            currentBlock(s)?.let { skipUntilMs = it.endMs }
             mode = Mode.Auto
+            stopRunningQuietTimes()
             evaluate()
         } else {
-            stopSelf()
+            endService()
         }
     }
+
+    /**
+     * Ends the service and removes its notification. Listening and notification updates stop
+     * first: an update arriving after Android removed the notification would bring it back for good.
+     * If a quiet time ran to its end, a short silent message says so. Safe to call twice.
+     */
+    private fun endService() {
+        val endMs = quietEndMs
+        quietEndMs = 0L
+        mode = null
+        inForeground = false
+        stopListening()
+        MonitorEngine.serviceStatus.value = ServiceStatus.Off
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        if (endMs != 0L && System.currentTimeMillis() >= endMs) {
+            Notifications.showEnded(this, endMs, MonitorEngine.state.value.alertCount)
+        }
+        stopSelf()
+    }
+
+    /** All quiet times running now are over; one that starts later still starts. */
+    private fun stopRunningQuietTimes() {
+        confirmedUntilMs = 0L
+        setStoppedAt(System.currentTimeMillis())
+    }
+
+    private fun setStoppedAt(ms: Long) =
+        MonitorEngine.updateSettings(MonitorEngine.settings.value.copy(quietStoppedAtMs = ms))
 
     /** Decide from mode, settings and clock whether to listen, wait, or stop. */
     private fun evaluate() {
@@ -147,7 +178,7 @@ class MonitorService : Service() {
         val now = System.currentTimeMillis()
         val block = currentBlock(s)
         // In a quiet time: Standby listens by itself, Reminder only after the tap.
-        val quietListen = mode == Mode.Auto && block != null && now >= skipUntilMs &&
+        val quietListen = mode == Mode.Auto && block != null &&
             (block.startsByItself(now) || now < confirmedUntilMs)
         val listen = mode == Mode.Manual || quietListen
         val keepRunning = mode == Mode.Manual || (mode == Mode.Auto && (s.schedule.usesStandby || listen))
@@ -163,13 +194,15 @@ class MonitorService : Service() {
         }
 
         if (!keepRunning) {
-            stopSelf()
+            endService()
             return
         }
+        quietEndMs = if (quietListen) block?.endMs ?: 0L else 0L
         if (listen) {
             MonitorEngine.serviceStatus.value =
                 if (mode == Mode.Manual) ServiceStatus.ListeningManual else ServiceStatus.ListeningAuto
             Notifications.cancelReminder(this)
+            Notifications.cancelEnded(this)
             startListening()
         } else {
             stopListening()
@@ -300,7 +333,7 @@ class MonitorService : Service() {
             .setContentIntent(openApp)
             .addAction(
                 0,
-                if (auto) "Stop for tonight" else "Stop",
+                if (auto) "Stop until next time" else "Stop",
                 command(if (auto) ACTION_STOP_TONIGHT else ACTION_STOP, 1),
             )
             .setOngoing(true)

@@ -61,6 +61,33 @@ class QuietScheduleTest {
     }
 
     @Test
+    fun stopEndsOnlyTheQuietTimesAlreadyRunning() {
+        val evening = QuietTime(1, 20 * 60, 23 * 60, profileId = 3)
+        val night = QuietTime(2, 22 * 60, 6 * 60, mode = AutoMode.Reminder)
+        val s = QuietSchedule(listOf(evening, night), AutoMode.Standby, stoppedAtMs = at(28, 21))
+        assertNull(s.blockAt(at(28, 21), zone))
+        assertNull(s.blockAt(at(28, 21, 59), zone))
+        assertEquals(at(28, 22), s.nextStart(at(28, 21), zone)!!.startMs)
+        // The second one starts on time, in its own mode, without the stopped one's profile.
+        val block = s.blockAt(at(28, 22), zone)!!
+        assertEquals(at(29, 6), block.endMs)
+        assertFalse(block.startsByItself(at(28, 22)))
+        assertNull(block.profileAt(at(28, 22)))
+        // The next day the first one is back.
+        assertNotNull(s.blockAt(at(29, 20), zone))
+    }
+
+    @Test
+    fun stopWhileBothRunEndsBoth() {
+        val evening = QuietTime(1, 20 * 60, 23 * 60)
+        val night = QuietTime(2, 22 * 60, 6 * 60)
+        val s = QuietSchedule(listOf(evening, night), AutoMode.Standby, stoppedAtMs = at(28, 22, 30))
+        assertNull(s.blockAt(at(28, 22, 30), zone))
+        assertNull(s.blockAt(at(29, 5), zone))
+        assertEquals(at(29, 20), s.nextStart(at(28, 22, 30), zone)!!.startMs)
+    }
+
+    @Test
     fun standbyListensByItselfReminderWaitsForTheTap() {
         val s = QuietSchedule(listOf(weekend), AutoMode.Standby)
         val friday = at(1, 23, 45, month = Calendar.JANUARY, year = 2027)
