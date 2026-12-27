@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,13 +18,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.core.content.ContextCompat
@@ -36,17 +38,21 @@ import io.github.rosale137.happysilentroommate.monitor.MonitorService
 import io.github.rosale137.happysilentroommate.monitor.ServiceStatus
 import io.github.rosale137.happysilentroommate.settings.AutoMode
 import io.github.rosale137.happysilentroommate.settings.Settings
+import io.github.rosale137.happysilentroommate.ui.HelpScreen
+import io.github.rosale137.happysilentroommate.ui.HelpTopic
+import io.github.rosale137.happysilentroommate.ui.LocalOpenHelp
 import io.github.rosale137.happysilentroommate.ui.MonitorScreen
+import io.github.rosale137.happysilentroommate.ui.Screen
+import io.github.rosale137.happysilentroommate.ui.SettingsScreen
 import io.github.rosale137.happysilentroommate.ui.theme.Coral
 import io.github.rosale137.happysilentroommate.ui.theme.HappysilentroommateTheme
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * The screen shows and adjusts what [MonitorEngine] does. While the app is visible and the
- * service is not listening, the screen listens itself. [MonitorService] keeps going with the
- * screen off, started by hand or by the quiet time.
+ * The screen shows and adjusts what [MonitorEngine] does. Opening it does not listen: only
+ * [MonitorService] does, started with the Start button or by the quiet time, and it keeps going
+ * with the screen off and in other apps until Stop.
  */
 class MainActivity : ComponentActivity() {
 
@@ -54,6 +60,9 @@ class MainActivity : ComponentActivity() {
 
     /** The test button plays the patterns in turn. */
     private var nextTestStrength by mutableStateOf(AlertStrength.Gentle)
+
+    /** Screens opened on top of the main screen; back pops the last one. */
+    private val backStack = mutableStateListOf<Screen>()
 
     private val micPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { micGranted = it }
@@ -75,15 +84,6 @@ class MainActivity : ComponentActivity() {
         MonitorEngine.init(this)
         micGranted = hasPermission(Manifest.permission.RECORD_AUDIO)
         handleIntent(intent)
-
-        // While visible and the service is not listening, the screen listens itself.
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(snapshotFlow { micGranted }, MonitorEngine.serviceStatus) { granted, status ->
-                    granted && !status.listening
-                }.collectLatest { listenHere -> if (listenHere) MonitorEngine.listen() }
-            }
-        }
 
         // Opening the app switches standby on again if it is not running (e.g. after a restart).
         lifecycleScope.launch {
@@ -126,25 +126,48 @@ class MainActivity : ComponentActivity() {
                         },
                     containerColor = MaterialTheme.colorScheme.background,
                 ) { innerPadding ->
-                    MonitorScreen(
-                        micGranted = micGranted,
-                        state = state,
-                        settings = settings,
-                        onSettingsChange = ::changeSettings,
-                        onRequestMic = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-                        status = status,
-                        onStartListening = { withNotificationPermission { MonitorService.startManual(this) } },
-                        onStopListening = { MonitorService.stop(this) },
-                        onStopForTonight = { MonitorService.stopForTonight(this) },
-                        nextTestStrength = nextTestStrength,
-                        onTestVibration = {
-                            MonitorEngine.testBuzz(nextTestStrength)
-                            nextTestStrength = AlertStrength.entries[
-                                (nextTestStrength.ordinal + 1) % AlertStrength.entries.size,
-                            ]
-                        },
-                        modifier = Modifier.padding(innerPadding),
-                    )
+                    val openHelp: (HelpTopic?) -> Unit =
+                        { backStack.add(Screen.Help(it)) }
+                    val pop: () -> Unit = { backStack.removeLastOrNull() }
+                    BackHandler(enabled = backStack.isNotEmpty(), onBack = pop)
+                    CompositionLocalProvider(LocalOpenHelp provides openHelp) {
+                        val content = Modifier.padding(innerPadding)
+                        when (val screen = backStack.lastOrNull() ?: Screen.Main) {
+                            Screen.Main -> MonitorScreen(
+                                micGranted = micGranted,
+                                state = state,
+                                settings = settings,
+                                onSettingsChange = ::changeSettings,
+                                onRequestMic = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                                status = status,
+                                onStartListening = { withNotificationPermission { MonitorService.startManual(this) } },
+                                onStopListening = { MonitorService.stop(this) },
+                                onStopForTonight = { MonitorService.stopForTonight(this) },
+                                onOpenSettings = { backStack.add(Screen.Settings) },
+                                onResetCount = MonitorEngine::resetCount,
+                                modifier = content,
+                            )
+                            Screen.Settings -> SettingsScreen(
+                                settings = settings,
+                                onSettingsChange = ::changeSettings,
+                                nextTestStrength = nextTestStrength,
+                                onTestVibration = {
+                                    MonitorEngine.testBuzz(nextTestStrength)
+                                    nextTestStrength = AlertStrength.entries[
+                                        (nextTestStrength.ordinal + 1) % AlertStrength.entries.size,
+                                    ]
+                                },
+                                onBack = pop,
+                                modifier = content,
+                            )
+                            is Screen.Help -> HelpScreen(
+                                settings = settings,
+                                openTopic = screen.topic,
+                                onBack = pop,
+                                modifier = content,
+                            )
+                        }
+                    }
                 }
             }
         }

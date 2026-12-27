@@ -32,9 +32,12 @@ class AlertPolicy {
     var stage = 0
         private set
 
-    /** Forget the current loud stretch, e.g. when the microphone restarts. Urgency is kept. */
-    fun reset() {
+    /** Start from calm, as if nothing happened yet: for a new listening session. */
+    fun clear() {
         inLoudStretch = false
+        lastAlertMs = null
+        quietSinceMs = null
+        stage = 0
     }
 
     /** Feed the newest integrated level. Returns the strength to buzz with now, or null. */

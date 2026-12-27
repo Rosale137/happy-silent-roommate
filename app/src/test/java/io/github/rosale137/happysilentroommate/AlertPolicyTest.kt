@@ -101,4 +101,14 @@ class AlertPolicyTest {
         assertEquals(listOf(5_000L), AlertPolicy.reminderGapsMs(5_000, 5_000))
         assertEquals(listOf(3_000L), AlertPolicy.reminderGapsMs(3_000, 9_000))
     }
+
+    @Test
+    fun clearStartsANewSessionGently() {
+        val p = AlertPolicy()
+        p.buzzes(-30.0, 0L..30_000L step 100) // escalated to strong
+        p.clear()
+        // Right after a strong reminder, a new session still buzzes at once and gently.
+        assertEquals(Gentle, p.at(-30.0, 30_100))
+        assertEquals(1, p.stage)
+    }
 }

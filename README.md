@@ -39,8 +39,18 @@ Completed:
   After a phone restart, standby needs one tap on a notification
 - App icon: an elephant that may not trumpet (mockups of the other ideas in `docs/mockups/08-app-icon.html`)
 - HTML mockups of the planned screens in `docs/mockups` (open `index.html`)
+- Less text: the main screen shows only listening and the live level with the plot. Quiet time,
+  reminder speed, calm-down margin (hysteresis) and the test vibration are on a settings screen.
+  Each "?" gives one or two sentences; "More…" opens a Q&A screen at the matching question
+- Opening the app no longer listens by itself: it listens only after Start listening (or during
+  the quiet time) and keeps going until Stop. Each start begins from zero (buzz count, plot and
+  urgency)
 
 Next:
+- Elephant mascot that acts out the existing alert stages: sleeps while it is quiet, stands up and
+  shakes at the first buzz, trumpets (silently) at the second stage, stampedes at the strongest,
+  and lies down again as the urgency fades. Mockup first. You choose whether the elephant, the
+  plot or both are shown, and which one is on top
 - Several quiet windows and weekdays
 
 ## Planned Features
@@ -54,8 +64,11 @@ Built step by step; each step is runnable on its own.
 - [x] Reminders that speed up and get stronger while you stay too loud, with hysteresis
 - [x] Foreground service, so it keeps listening with the screen off
 - [x] Quiet time with automatic start and stop (one daily window)
+- [x] Settings screen and in-app help (questions and answers)
+- [ ] Elephant mascot animation, with a choice of elephant, plot or both
 - [ ] Several quiet windows and weekdays
-- [ ] Settings screen: choice of vibration patterns, pause button, units
+- [ ] More settings: choice of vibration patterns, pause button, units
+- [ ] German translation (move the texts into `strings.xml`)
 - [ ] Extras: statistics, quick-settings tile
 - [ ] Later: only listen when at home (geolocation)
 
@@ -66,9 +79,11 @@ Built step by step; each step is runnable on its own.
   limit can be dragged directly in the plot and is saved; worth adding if the phone placement
   varies a lot. Would come with a recalibration reminder.
 
-- Animated mascot: the app's animal (from the app icon) is shown on the main screen and reacts
-  to the level, calm and content while you are quiet, more and more alarmed as you get close to
-  or above the limit.
+- New name: the app texts are no longer only about a roommate, so a more general name may fit
+  better, still funny and with "happy" in it. Ideas: Happy Hush (short, fits under the icon),
+  Happy Inside Voice ("use your inside voice!"), Happy Hushephant or Happy Whisperphant (the
+  elephant in the name), Happy Pssst, Happy Ears. The package name stays, so updates keep the
+  settings.
 
 - Fitness band or smartwatch: forward the "too loud" buzz to a band on the wrist, for example
   via [Gadgetbridge](https://gadgetbridge.org/) (works without Google services, so also on

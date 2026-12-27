@@ -25,10 +25,14 @@ import io.github.rosale137.happysilentroommate.ui.theme.Surface2
 import io.github.rosale137.happysilentroommate.ui.theme.TextMuted
 import androidx.compose.foundation.layout.Box
 
-/** A small round "?" that opens a dialog with the explanation, so the screen stays uncluttered. */
+/**
+ * A small round "?" that opens a short explanation, so the screen stays uncluttered. With [more],
+ * the dialog also offers "More…", which opens the help screen at that question.
+ */
 @Composable
-fun InfoButton(title: String, text: String, modifier: Modifier = Modifier) {
+fun InfoButton(title: String, text: String, modifier: Modifier = Modifier, more: HelpTopic? = null) {
     var open by remember { mutableStateOf(false) }
+    val openHelp = LocalOpenHelp.current
     IconButton(
         onClick = { open = true },
         modifier = modifier
@@ -51,6 +55,14 @@ fun InfoButton(title: String, text: String, modifier: Modifier = Modifier) {
             title = { Text(title) },
             text = { Text(text) },
             confirmButton = { TextButton(onClick = { open = false }) { Text("OK") } },
+            dismissButton = more?.let {
+                {
+                    TextButton(onClick = {
+                        open = false
+                        openHelp(it)
+                    }) { Text("More…") }
+                }
+            },
         )
     }
 }

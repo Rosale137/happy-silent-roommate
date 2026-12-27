@@ -62,9 +62,9 @@ data class MonitorState(
 
 /**
  * The one place that listens, decides and buzzes. Lives as long as the app process, so the
- * screen and the background service share it: the escalation and the buzz counter carry over
- * when the screen goes off.
+ * screen and the background service share it. Only [MonitorService] listens; the screen shows.
  *
+ * Every call of [listen] is a new session: buzz counter, plot and urgency start from zero.
  * Only one caller holds the microphone at a time ([listen] waits for the previous one to let go).
  */
 object MonitorEngine {
@@ -72,14 +72,10 @@ object MonitorEngine {
     private const val SAVE_DELAY_MS = 500L
     private const val HISTORY_CHUNKS = HISTORY_SECONDS * 1000 / AudioLevelMeter.CHUNK_MS
 
-    /** A gap longer than this in the level readings means a fresh start, not a handover. */
-    private const val STALE_MS = 2_000L
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val meter = AudioLevelMeter()
     private val policy = AlertPolicy()
     private val micLock = Mutex()
-    private var lastPowerAtMs = 0L
 
     /** Readings before this time are ignored: they contain our own vibration. */
     private var ignoreUntilMs = 0L
@@ -144,26 +140,28 @@ object MonitorEngine {
 
     fun testBuzz(strength: AlertStrength) = buzz(strength)
 
+    /** Reset button on the main screen: clears the buzz count only, the urgency stays. */
+    fun resetCount() {
+        _state.update { it.copy(alertCount = 0, lastAlertAt = null, lastAlertStrength = null) }
+    }
+
     /**
-     * Listens until the calling coroutine is cancelled. Needs the RECORD_AUDIO permission.
-     * If another caller is listening, waits until it stops.
+     * Listens until the calling coroutine is cancelled, as a new session. Needs the RECORD_AUDIO
+     * permission. If another caller is listening, waits until it stops.
      */
     suspend fun listen() = micLock.withLock {
-        if (SystemClock.elapsedRealtime() - lastPowerAtMs > STALE_MS) {
-            _state.update { it.copy(powers = emptyList(), aboveLimit = false) }
-            policy.reset()
-        }
-        _state.update { it.copy(micError = null) }
+        policy.clear()
+        _state.value = MonitorState()
         meter.powers()
             .catch { e -> _state.update { it.copy(micError = e.message ?: "Microphone error") } }
             .collect { power -> onPower(power) }
     }
 
     private fun onPower(measured: Double) {
-        lastPowerAtMs = SystemClock.elapsedRealtime()
+        val nowMs = SystemClock.elapsedRealtime()
         // The microphone hears our own vibration (about -25 dBFS with the phone on a table),
         // which would look like loud talking and trigger the next buzz. Ignore it.
-        val ignored = lastPowerAtMs < ignoreUntilMs
+        val ignored = nowMs < ignoreUntilMs
         val power = if (ignored) Double.NaN else measured
         val s = _settings.value
         val powers = (_state.value.powers + power).takeLast(HISTORY_CHUNKS)
@@ -178,7 +176,7 @@ object MonitorEngine {
             hysteresisDb = s.hysteresisDb.toDouble(),
             firstRemindMs = (s.remindSeconds * 1000).toLong(),
             fastestRemindMs = (s.fastestRemindSeconds * 1000).toLong(),
-            nowMs = lastPowerAtMs,
+            nowMs = nowMs,
         )
         _state.update {
             val base = it.copy(powers = powers, aboveLimit = level > s.limitDb)
