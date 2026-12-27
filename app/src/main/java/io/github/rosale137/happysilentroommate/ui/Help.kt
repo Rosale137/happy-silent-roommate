@@ -245,7 +245,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "A quiet time past midnight belongs to the day it starts: Fri 22:00–07:00 ends " +
                 "on Saturday morning.\n\n" +
                 "Outside them, ▶ starts listening by hand. During them, ■ stops until the next " +
-                "quiet time, also when that one overlaps."
+                "quiet time starts, also when that one overlaps."
         },
     ),
     QuietTimeOptions(
@@ -254,7 +254,8 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         {
             "Yes. Tap the quiet time: Start sets Standby or Reminder just for it, Profile the " +
                 "profile it listens with.\n\n" +
-                "Afterwards the app goes back to the profile used before."
+                "If two overlap, the one that started last sets the profile. Afterwards the app " +
+                "goes back to the profile used before."
         },
     ),
     Standby(

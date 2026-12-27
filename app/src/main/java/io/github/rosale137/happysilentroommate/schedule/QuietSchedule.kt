@@ -59,9 +59,12 @@ data class Block(val startMs: Long, val endMs: Long, val occurrences: List<Occur
     fun startsByItself(nowMs: Long): Boolean =
         occurrences.any { it.mode == AutoMode.Standby && it.startMs <= nowMs }
 
-    /** The profile of the quiet time that started last and has one; null = keep the active profile. */
+    /**
+     * The profile of the running quiet time that started last and has one; null = keep the active
+     * profile. When a short one inside a longer one ends, the longer one's profile is back.
+     */
     fun profileAt(nowMs: Long): Int? =
-        occurrences.filter { it.startMs <= nowMs && it.time.profileId != null }
+        occurrences.filter { it.startMs <= nowMs && nowMs < it.endMs && it.time.profileId != null }
             .maxByOrNull { it.startMs }?.time?.profileId
 }
 

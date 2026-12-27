@@ -61,6 +61,20 @@ class QuietScheduleTest {
     }
 
     @Test
+    fun theRunningQuietTimeThatStartedLastSetsTheProfile() {
+        val long = QuietTime(1, 20 * 60, 6 * 60, profileId = 3)
+        val inside = QuietTime(2, 22 * 60, 23 * 60, profileId = 4)
+        val s = QuietSchedule(listOf(long, inside), AutoMode.Standby)
+        fun profile(ms: Long) = s.blockAt(ms, zone)!!.profileAt(ms)
+        assertEquals(3, profile(at(28, 21)))
+        assertEquals(4, profile(at(28, 22)))
+        assertEquals(3, profile(at(28, 23))) // back to the longer one
+        // An inner one without a profile keeps the longer one's.
+        val keep = QuietSchedule(listOf(long, inside.copy(profileId = null)), AutoMode.Standby)
+        assertEquals(3, keep.blockAt(at(28, 22), zone)!!.profileAt(at(28, 22)))
+    }
+
+    @Test
     fun stopEndsOnlyTheQuietTimesAlreadyRunning() {
         val evening = QuietTime(1, 20 * 60, 23 * 60, profileId = 3)
         val night = QuietTime(2, 22 * 60, 6 * 60, mode = AutoMode.Reminder)

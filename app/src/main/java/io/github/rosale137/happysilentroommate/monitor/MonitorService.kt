@@ -64,6 +64,9 @@ class MonitorService : Service() {
     /** While a quiet time listens: when it ends. 0 otherwise. */
     private var quietEndMs = 0L
 
+    /** The profile the running quiet time asked for, so the user may still switch meanwhile. */
+    private var appliedQuietProfile: Int? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -185,12 +188,15 @@ class MonitorService : Service() {
 
         // A quiet time with its own profile switches to it, and back once it is over.
         val quietProfile = if (quietListen) block?.profileAt(now) else null
-        if (quietProfile != null && s.profileReturnId == null && s.activeProfileId != quietProfile &&
-            s.profileName(quietProfile) != null
-        ) {
-            MonitorEngine.enterQuietProfile(quietProfile)
-        } else if (!quietListen && s.profileReturnId != null) {
-            MonitorEngine.leaveQuietProfile()
+        // Only when the wish changes: a switch by hand during the quiet time stays.
+        val profileChanged = quietProfile != appliedQuietProfile
+        appliedQuietProfile = quietProfile
+        if (quietProfile == null) {
+            if ((!quietListen || profileChanged) && s.profileReturnId != null) MonitorEngine.leaveQuietProfile()
+        } else if (profileChanged && s.activeProfileId != quietProfile && s.profileName(quietProfile) != null) {
+            // From one quiet time straight to the next: still go back to the profile before both.
+            if (s.profileReturnId == null) MonitorEngine.enterQuietProfile(quietProfile)
+            else MonitorEngine.switchProfile(quietProfile)
         }
 
         if (!keepRunning) {
