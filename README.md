@@ -114,7 +114,7 @@ the microphone, vibration and notification permissions, no Google services, so i
 
 ## Development
 
-This project is developed by Lena.
+Developed by Lena, code and documentation written by Claude Code.
 
 ## License
 
