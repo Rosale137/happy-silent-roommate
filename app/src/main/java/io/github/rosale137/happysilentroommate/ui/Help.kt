@@ -72,8 +72,8 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "Basics",
         "How do I find a good noise limit?",
         {
-            "Start listening and talk at a volume that is fine. Drag the dashed line in the plot " +
-                "a little above the thick line.\n\n" +
+            "Start listening and talk at a volume that is fine. Move the yellow handle of the " +
+                "dashed line a little above the thick line.\n\n" +
                 "Then talk louder to check that it buzzes. The limit is saved."
         },
     ),
@@ -147,11 +147,12 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "The plot",
         "What do the lines in the plot mean?",
         {
-            "The last 30 seconds, newest on the right.\n\n" +
-                "Thin grey line: the noise level of each tenth of a second.\n" +
-                "Thick line: the averaged noise level. Coral when it is above the limit.\n" +
-                "Dashed line: the noise limit. Drag it up or down.\n" +
-                "Dotted line: the calm-down margin."
+            "Noise level of the last 30 s, newest on the right.\n\n" +
+                "Thin grey line: measured 10 times a second.\n" +
+                "Thick line: averaged noise level, coral above the limit.\n" +
+                "Dashed line: noise limit.\n" +
+                "Dotted line: calm-down margin.\n\n" +
+                "Move the yellow handles to set the noise limit and the averaging time."
         },
     ),
     Band(
@@ -159,7 +160,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "What is the averaging time (shaded band)?",
         {
             "The thick line averages over the shaded stretch, now ${fmt(it.windowSeconds)} s. " +
-                "Drag its left edge to change it.\n\n" +
+                "Move its yellow handle to change it.\n\n" +
                 "Longer: a short laugh or a door bang doesn't count, only lasting loud talk.\n" +
                 "Shorter: it reacts faster and calms down sooner."
         },
@@ -258,7 +259,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
     ),
     Restart(
         "Background",
-        "What happens after a phone restart?",
+        "What happens after the phone restarts?",
         {
             "Android doesn't let the app switch on the microphone by itself after a restart. " +
                 "In Standby, a notification asks for one tap; opening the app works too."

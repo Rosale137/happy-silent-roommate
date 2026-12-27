@@ -336,7 +336,7 @@ private fun LevelCard(
                 title = "Listening",
                 text = "▶ starts listening, ■ stops it. The app also listens with the screen off.\n\n" +
                     "The symbol shows which microphone measures. Tap it for details.\n\n" +
-                    "In the plot, drag the dashed line to set the noise limit.",
+                    "In the plot, move the yellow handles to set the noise limit and the averaging time.",
                 more = HelpTopic.WhenListening,
                 modifier = Modifier.align(Alignment.Top),
             )
