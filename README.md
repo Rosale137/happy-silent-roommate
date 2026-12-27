@@ -56,9 +56,14 @@ Completed:
 - The notification shows the elephant's mood as a still picture (small at the side, big when
   expanded), only while the elephant is shown
 
+- Choice of microphone (testing stage, Bluetooth not yet tried on a real phone): automatic, the
+  phone's own, a headset or USB microphone, or (experimental) a Bluetooth headset or speakerphone
+  placed somewhere else. Each microphone, and each Bluetooth device by its name, keeps its own
+  noise limit and averaging time; a new one starts with the values in use. If the chosen one is
+  disconnected, the phone's microphone takes over, a rattle of short pulses tells you (again every
+  5 minutes), and three short pulses tell you when it is back
+
 Next:
-- Choice of microphone: automatic, the phone's own, a headset or USB microphone, or (experimental)
-  a Bluetooth microphone placed somewhere else; one noise limit per microphone
 - Several quiet windows and weekdays
 
 ## Planned Features
@@ -75,19 +80,13 @@ Built step by step; each step is runnable on its own.
 - [x] Settings screen and in-app help (questions and answers)
 - [x] Elephant mascot animation, with a choice of elephant, plot or both
 - [x] Elephant pictures in the notification
-- [ ] Choice of microphone, including Bluetooth, with one limit per microphone
+- [ ] Choice of microphone, including Bluetooth, with its own values per microphone (testing)
 - [ ] Several quiet windows and weekdays
 - [ ] More settings: choice of vibration patterns, pause button, units
 - [ ] German translation (move the texts into `strings.xml`)
-- [ ] Extras: statistics, quick-settings tile
 - [ ] Later: only listen when at home (geolocation)
 
 ### Optional features to come
-
-- Whisper test: whisper for a few seconds to set a reference line, and keep the limit relative
-  to it, so it adapts when the phone lies in a different place. Left out for now because the
-  limit can be dragged directly in the plot and is saved; worth adding if the phone placement
-  varies a lot. Would come with a recalibration reminder.
 
 - New name: the app texts are no longer only about a roommate, so a more general name may fit
   better, still funny and with "happy" in it. Ideas: Happy Hush (short, fits under the icon),

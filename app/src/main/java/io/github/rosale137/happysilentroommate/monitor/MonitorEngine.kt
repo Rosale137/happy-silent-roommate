@@ -1,13 +1,18 @@
 package io.github.rosale137.happysilentroommate.monitor
 
 import android.content.Context
+import android.media.AudioManager
 import android.os.SystemClock
 import io.github.rosale137.happysilentroommate.alerts.AlertPolicy
 import io.github.rosale137.happysilentroommate.alerts.AlertStrength
 import io.github.rosale137.happysilentroommate.audio.AudioLevelMeter
 import io.github.rosale137.happysilentroommate.audio.HISTORY_SECONDS
 import io.github.rosale137.happysilentroommate.audio.averageDbOrNull
+import io.github.rosale137.happysilentroommate.audio.MicChoice
+import io.github.rosale137.happysilentroommate.audio.MicRoute
+import io.github.rosale137.happysilentroommate.audio.MicTarget
 import io.github.rosale137.happysilentroommate.haptics.Haptics
+import io.github.rosale137.happysilentroommate.haptics.MicSignal
 import io.github.rosale137.happysilentroommate.settings.Settings
 import io.github.rosale137.happysilentroommate.settings.SettingsStore
 import io.github.rosale137.happysilentroommate.schedule.QuietTimeScheduler
@@ -21,7 +26,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -63,6 +72,10 @@ data class MonitorState(
     val loudStretch: Boolean = false,
     /** [SystemClock.elapsedRealtime] when the last loud stretch ended, while calming down. */
     val quietSinceMs: Long? = null,
+    /** Which microphone is in use, when it is not Android's own choice, or a stand-in notice. */
+    val micNote: String? = null,
+    /** The chosen microphone was connected earlier in this session and is gone now. */
+    val micLost: Boolean = false,
 )
 
 /**
@@ -91,7 +104,11 @@ object MonitorEngine {
      */
     private const val IGNORE_AFTER_BUZZ_MS = 400L
 
+    /** While the chosen microphone stays lost, the rattle comes again this often. */
+    private const val LOST_REPEAT_MS = 5 * 60 * 1000L
+
     private lateinit var haptics: Haptics
+    private lateinit var appContext: Context
     private var initialized = false
 
     private val _state = MutableStateFlow(MonitorState())
@@ -116,6 +133,7 @@ object MonitorEngine {
         if (initialized) return
         initialized = true
         val app = context.applicationContext
+        appContext = app
         haptics = Haptics(app)
         val store = SettingsStore(app)
         scope.launch {
@@ -157,9 +175,64 @@ object MonitorEngine {
     suspend fun listen() = micLock.withLock {
         policy.clear()
         _state.value = MonitorState()
-        meter.powers()
-            .catch { e -> _state.update { it.copy(micError = e.message ?: "Microphone error") } }
-            .collect { power -> onPower(power) }
+        val audio = appContext.getSystemService(AudioManager::class.java)
+        var previous: MicTarget? = null
+        // Was the chosen microphone connected at some point of this session?
+        var hadChosen = false
+        // A different microphone chosen, or one connected or gone: record again with the right one.
+        combine(_settings.map { it.mic }.distinctUntilChanged(), MicRoute.deviceChanges(audio)) { mic, _ ->
+            MicRoute.resolve(audio, mic)
+        }.distinctUntilChanged().collectLatest { target ->
+            val before = previous
+            previous = target
+            if (before?.choice != target.choice) hadChosen = false
+            val lost = target.standIn && hadChosen
+            if (before != null && before.choice == target.choice) {
+                if (lost && !before.standIn) micSignal(MicSignal.Lost)
+                // Back again, or connected for the first time after listening started.
+                if (before.standIn && !target.standIn) micSignal(MicSignal.Found)
+            }
+            if (!target.standIn) hadChosen = true
+            _settings.update { it.withActiveMic(target.key) }
+            _state.update { it.copy(micNote = micNote(target, lost), micLost = lost, micError = null) }
+            coroutineScope {
+                if (lost) {
+                    launch {
+                        while (true) {
+                            delay(LOST_REPEAT_MS)
+                            micSignal(MicSignal.Lost)
+                        }
+                    }
+                }
+                meter.powers(appContext, target)
+                    .catch { e -> _state.update { it.copy(micError = e.message ?: "Microphone error") } }
+                    .collect { power -> onPower(power) }
+            }
+        }
+    }
+
+    /** Settings: choosing a microphone also brings its values, even while not listening. */
+    fun chooseMic(choice: MicChoice) {
+        val target = MicRoute.resolve(appContext.getSystemService(AudioManager::class.java), choice)
+        _settings.update { it.copy(mic = choice).withActiveMic(target.key) }
+    }
+
+    private fun micNote(target: MicTarget, lost: Boolean): String? {
+        val wanted = when (target.choice) {
+            MicChoice.Automatic, MicChoice.Phone -> return null
+            MicChoice.Headset -> "headset microphone"
+            MicChoice.Bluetooth -> "Bluetooth microphone"
+        }
+        return when {
+            lost -> "${wanted.replaceFirstChar { it.uppercase() }} lost – using the phone's microphone"
+            target.standIn -> "No $wanted connected – using the phone's"
+            else -> target.bluetoothName?.let { "Bluetooth: $it" } ?: "Headset microphone"
+        }
+    }
+
+    private fun micSignal(signal: MicSignal) {
+        ignoreUntilMs = SystemClock.elapsedRealtime() + Haptics.durationMs(signal) + IGNORE_AFTER_BUZZ_MS
+        haptics.signal(signal)
     }
 
     private fun onPower(measured: Double) {

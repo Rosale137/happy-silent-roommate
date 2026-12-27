@@ -1,7 +1,9 @@
 package io.github.rosale137.happysilentroommate.audio
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +20,9 @@ import kotlinx.coroutines.flow.flowOn
  */
 class AudioLevelMeter {
 
+    /** Records with the microphone [target], see [MicRoute]. */
     @SuppressLint("MissingPermission")
-    fun powers(): Flow<Double> = flow {
+    fun powers(context: Context, target: MicTarget): Flow<Double> = flow {
         val chunkSamples = SAMPLE_RATE * CHUNK_MS / 1000
         val minBytes = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
@@ -34,8 +37,11 @@ class AudioLevelMeter {
             maxOf(minBytes, chunkSamples * 2 * 2),
         )
         check(recorder.state == AudioRecord.STATE_INITIALIZED) { "Microphone not available" }
+        val route = MicRoute(context.getSystemService(AudioManager::class.java), target)
         val buffer = ShortArray(chunkSamples)
         try {
+            route.open()
+            route.device?.let { recorder.setPreferredDevice(it) }
             recorder.startRecording()
             while (true) {
                 currentCoroutineContext().ensureActive()
@@ -45,6 +51,7 @@ class AudioLevelMeter {
         } finally {
             recorder.stop()
             recorder.release()
+            route.close()
         }
     }.flowOn(Dispatchers.IO)
 

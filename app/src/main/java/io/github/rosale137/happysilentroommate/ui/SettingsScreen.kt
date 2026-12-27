@@ -37,6 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rosale137.happysilentroommate.alerts.AlertStrength
+import io.github.rosale137.happysilentroommate.audio.MicChoice
+import io.github.rosale137.happysilentroommate.audio.MicTarget
 import io.github.rosale137.happysilentroommate.settings.FlashMode
 import io.github.rosale137.happysilentroommate.settings.Settings
 import io.github.rosale137.happysilentroommate.ui.theme.Amber
@@ -52,6 +54,7 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     settings: Settings,
     onSettingsChange: (Settings) -> Unit,
+    onMicChoose: (MicChoice) -> Unit,
     nextTestStrength: AlertStrength,
     onTestVibration: () -> Unit,
     onBack: () -> Unit,
@@ -96,6 +99,31 @@ fun SettingsScreen(
                         color = TextMuted,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(start = 12.dp, bottom = 4.dp),
+                    )
+                }
+            }
+
+            Card(spacing = 0.dp) {
+                SectionTitle(
+                    "Microphone",
+                    InfoTexts(
+                        "Microphone",
+                        "Which microphone measures the noise. Each one keeps its own noise limit " +
+                            "and averaging time, changed as usual in the plot while it is in use.",
+                        HelpTopic.Microphone,
+                    ),
+                )
+                MicChoice.entries.forEach { choice ->
+                    ModeOption(
+                        selected = settings.mic == choice,
+                        title = when (choice) {
+                            MicChoice.Automatic -> "Automatic"
+                            MicChoice.Phone -> "Phone's microphone"
+                            MicChoice.Headset -> "Headset or USB microphone"
+                            MicChoice.Bluetooth -> "Bluetooth microphone (experimental)"
+                        },
+                        detail = micValuesText(settings, choice),
+                        onSelect = { onMicChoose(choice) },
                     )
                 }
             }
@@ -319,6 +347,29 @@ internal fun ModeOption(selected: Boolean, title: String, detail: String, onSele
     }
 }
 
+/**
+ * The saved values under each microphone, "−35 dBFS · 4 s", the one in use marked. Bluetooth lists
+ * every device used so far.
+ */
+private fun micValuesText(settings: Settings, choice: MicChoice): String {
+    fun values(key: String): String? = settings.valuesOf(key)?.let { v ->
+        val seconds = if (v.windowSeconds % 1f == 0f) v.windowSeconds.toInt().toString() else "%.1f".format(v.windowSeconds)
+        "${v.limitDb.roundToInt().toString().replace('-', '−')} dBFS · $seconds s" +
+            if (key == settings.activeMic) " · in use" else ""
+    }
+    val unused = "Not used yet: starts with the values in use"
+    return when (choice) {
+        MicChoice.Automatic -> values(MicTarget.AUTOMATIC) ?: unused
+        MicChoice.Phone -> values(MicTarget.PHONE) ?: unused
+        MicChoice.Headset -> values(MicTarget.HEADSET) ?: unused
+        MicChoice.Bluetooth -> {
+            val keys = (settings.micValues.keys + settings.activeMic).filter { MicTarget.bluetoothName(it) != null }.sorted()
+            if (keys.isEmpty()) "No device used yet: starts with the values in use"
+            else keys.joinToString("\n") { "${MicTarget.bluetoothName(it)}: ${values(it)}" }
+        }
+    }
+}
+
 @Preview(showBackground = true, backgroundColor = 0xFF0F1424, heightDp = 800)
 @Composable
 fun SettingsScreenPreview() {
@@ -326,6 +377,7 @@ fun SettingsScreenPreview() {
         SettingsScreen(
             settings = Settings(),
             onSettingsChange = {},
+            onMicChoose = {},
             nextTestStrength = AlertStrength.Gentle,
             onTestVibration = {},
             onBack = {},

@@ -73,6 +73,7 @@ class MonitorService : Service() {
                 NotificationContent(
                     status, state.aboveLimit, state.alertCount, state.lastAlertAt, state.micError,
                     s.quietStartMin, s.quietEndMin,
+                    micLost = if (state.micLost && status.listening) state.micNote else null,
                     picture = if (!s.showElephant) null else scenePicture(
                         status.listening, state.aboveLimit, state.urgencyStage, state.loudStretch,
                         state.quietSinceMs, SystemClock.elapsedRealtime(),
@@ -211,6 +212,8 @@ class MonitorService : Service() {
         val quietEndMin: Int,
         /** The elephant picture, null while the elephant is hidden. */
         val picture: ScenePicture?,
+        /** "Bluetooth microphone lost – …" while the chosen microphone is gone. */
+        val micLost: String? = null,
     )
 
     /** Each picture is drawn once and then reused: icon (collapsed) and wide (expanded). */
@@ -263,6 +266,7 @@ class MonitorService : Service() {
         val auto = c.status == ServiceStatus.ListeningAuto
         val title = when {
             c.micError != null -> "Microphone problem"
+            c.micLost != null -> c.micLost
             c.aboveLimit -> "Too loud – please speak quieter"
             auto -> "Listening until $end"
             else -> "Listening"

@@ -158,6 +158,7 @@ fun MonitorScreen(
             LevelCard(state = state, settings = settings, average = average, onResetCount = onResetCount, flash = flash)
             if (settings.elephantOnTop) plot() else elephant()
             state.micError?.let { Text("Microphone problem: $it", color = Coral, fontSize = 13.sp) }
+            if (status.listening) state.micNote?.let { Text(it, color = TextMuted, fontSize = 13.sp) }
             // The last box, right after the others.
             ListeningButton(
                 status = status,

@@ -69,6 +69,45 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "the right limit may change."
         },
     ),
+    Microphone(
+        "Basics",
+        "Which microphone does the app use?",
+        {
+            "You choose in Settings, under Microphone. Automatic: Android decides, usually the " +
+                "phone's own microphone; a plugged-in headset takes over. Phone's microphone: always " +
+                "the built-in one. Headset or USB microphone: a wired or USB headset.\n\n" +
+                "Bluetooth (experimental): a Bluetooth headset or speakerphone with a microphone. " +
+                "Put it where the noise matters, for example by the wall or the door, while the " +
+                "phone stays with you and buzzes. The app uses the device's call connection: the " +
+                "sound quality is lower (enough for measuring), the device can't play music " +
+                "meanwhile, and its battery drains faster. Many headsets filter noise and even out " +
+                "the volume, so check the noise limit for it. Speakers without a microphone can't be used."
+        },
+    ),
+    MicValues(
+        "Basics",
+        "Does each microphone have its own noise limit?",
+        {
+            "Yes: each microphone keeps its own noise limit and averaging time, and each Bluetooth " +
+                "device too, recognised by its name. You change them as usual in the plot while " +
+                "that microphone is in use; Settings lists them under each microphone.\n\n" +
+                "A microphone used for the first time starts with the values in use at that moment, " +
+                "so you can adjust from there.\n\n" +
+                "If the chosen microphone is not connected, the app listens with the phone's own " +
+                "microphone and its values, and says so under the plot."
+        },
+    ),
+    MicLost(
+        "Buzzing",
+        "What if the Bluetooth microphone gets disconnected?",
+        {
+            "The app goes on listening with the phone's microphone and its values, and the " +
+                "notification says so. You feel a rattle of many short pulses, and again every " +
+                "5 minutes as long as the microphone stays away. When it is back, three short " +
+                "pulses, and the app listens with it again. The same happens with an unplugged " +
+                "headset. These pulses don't count as buzzes, and the elephant ignores them."
+        },
+    ),
     WhenListening(
         "Basics",
         "When does the app listen?",

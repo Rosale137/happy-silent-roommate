@@ -162,6 +162,7 @@ class MainActivity : ComponentActivity() {
                             Screen.Settings -> SettingsScreen(
                                 settings = settings,
                                 onSettingsChange = ::changeSettings,
+                                onMicChoose = MonitorEngine::chooseMic,
                                 nextTestStrength = nextTestStrength,
                                 onTestVibration = {
                                     MonitorEngine.testBuzz(nextTestStrength)
