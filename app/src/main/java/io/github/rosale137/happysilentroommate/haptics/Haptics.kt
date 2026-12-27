@@ -9,6 +9,9 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import io.github.rosale137.happysilentroommate.alerts.AlertStrength
 
+/** The chosen microphone was lost (the phone's is used meanwhile) or is back. */
+enum class MicSignal { Lost, Found }
+
 class Haptics(context: Context) {
 
     private val vibrator: Vibrator? =
@@ -29,6 +32,16 @@ class Haptics(context: Context) {
      */
     fun buzz(strength: AlertStrength) {
         val (timings, amplitudes) = pattern(strength)
+        vibrate(timings, amplitudes)
+    }
+
+    /** The microphone patterns, clearly unlike the "too loud" ones, see [MicSignal]. */
+    fun signal(signal: MicSignal) {
+        val (timings, amplitudes) = pattern(signal)
+        vibrate(timings, amplitudes)
+    }
+
+    private fun vibrate(timings: LongArray, amplitudes: IntArray) {
         val v = vibrator ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val effect = if (v.hasAmplitudeControl()) {
@@ -54,6 +67,18 @@ class Haptics(context: Context) {
             AlertStrength.Medium -> longArrayOf(0, 150, 120, 150) to intArrayOf(0, 200, 0, 200)
             AlertStrength.Strong -> longArrayOf(0, 700) to intArrayOf(0, 255)
         }
+
+        private fun pattern(signal: MicSignal): Pair<LongArray, IntArray> {
+            val (pulses, on, off) = when (signal) {
+                MicSignal.Lost -> Triple(8, 50L, 70L) // a rattle of many short pulses
+                MicSignal.Found -> Triple(3, 80L, 80L)
+            }
+            val timings = LongArray(pulses * 2) { i -> if (i == 0) 0 else if (i % 2 == 1) on else off }
+            val amplitudes = IntArray(pulses * 2) { i -> if (i % 2 == 1) 255 else 0 }
+            return timings to amplitudes
+        }
+
+        fun durationMs(signal: MicSignal): Long = pattern(signal).first.sum()
 
         /** How long the pattern for [strength] vibrates, in ms. */
         fun durationMs(strength: AlertStrength): Long = pattern(strength).first.sum()

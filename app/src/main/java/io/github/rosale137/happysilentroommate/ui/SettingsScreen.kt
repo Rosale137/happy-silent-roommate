@@ -37,6 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rosale137.happysilentroommate.alerts.AlertStrength
+import io.github.rosale137.happysilentroommate.audio.MicChoice
+import io.github.rosale137.happysilentroommate.audio.MicTarget
 import io.github.rosale137.happysilentroommate.settings.FlashMode
 import io.github.rosale137.happysilentroommate.settings.Settings
 import io.github.rosale137.happysilentroommate.ui.theme.Amber
@@ -52,6 +54,7 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     settings: Settings,
     onSettingsChange: (Settings) -> Unit,
+    onMicChoose: (MicChoice) -> Unit,
     nextTestStrength: AlertStrength,
     onTestVibration: () -> Unit,
     onBack: () -> Unit,
@@ -73,7 +76,7 @@ fun SettingsScreen(
                     "Display",
                     InfoTexts(
                         "Display",
-                        "What the main screen shows above and below the noise level.",
+                        "What the main screen shows above and below the number.",
                         HelpTopic.Elephant,
                     ),
                 )
@@ -100,12 +103,39 @@ fun SettingsScreen(
                 }
             }
 
+            Card(spacing = 0.dp) {
+                SectionTitle(
+                    "Microphone",
+                    InfoTexts(
+                        "Microphone",
+                        "Which microphone measures. Headset and Bluetooth: whenever connected, " +
+                            "otherwise the phone's.\n\n" +
+                            "Each microphone keeps its own noise limit and averaging time.",
+                        HelpTopic.Microphone,
+                    ),
+                )
+                MicChoice.entries.forEach { choice ->
+                    ModeOption(
+                        selected = settings.mic == choice,
+                        title = when (choice) {
+                            MicChoice.Automatic -> "Automatic"
+                            MicChoice.Phone -> "Phone's microphone"
+                            MicChoice.Headset -> "Headset or USB microphone"
+                            MicChoice.Bluetooth -> "Bluetooth microphone (experimental)"
+                        },
+                        detail = micValuesText(settings, choice),
+                        onSelect = { onMicChoose(choice) },
+                    )
+                }
+            }
+
             Card(spacing = 4.dp) {
                 SectionTitle(
                     "Buzzing",
                     InfoTexts(
                         "Buzzing",
-                        "Too loud: buzz. Still too loud: the next buzzes come faster and stronger.",
+                        "Too loud: buzz. Still too loud: the buzzes come faster and stronger.\n\n" +
+                            "The screen can flash along with each buzz.",
                         HelpTopic.WhenBuzz,
                     ),
                 )
@@ -125,28 +155,25 @@ fun SettingsScreen(
                     onChange = { onSettingsChange(settings.copy(hysteresisDb = it.roundToInt().toFloat())) },
                     info = InfoTexts(
                         "Calm-down margin",
-                        "How far below the noise limit you have to get to count as quiet again " +
-                            "(the dotted line in the plot).",
+                        "How far below the noise limit you have to get to count as quiet again: " +
+                            "the dotted line in the plot.",
                         HelpTopic.CalmDown,
                     ),
                 )
                 Text("Flash along with a buzz", modifier = Modifier.padding(top = 8.dp))
                 ModeOption(
                     selected = settings.flashMode == FlashMode.Boxes,
-                    title = "Elephant's sky and number",
-                    detail = "Only the number box if the elephant is hidden",
+                    title = "Number (and elephant's sky)",
                     onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.Boxes)) },
                 )
                 ModeOption(
                     selected = settings.flashMode == FlashMode.WholeScreen,
                     title = "Whole screen",
-                    detail = "A coral wash over everything",
                     onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.WholeScreen)) },
                 )
                 ModeOption(
                     selected = settings.flashMode == FlashMode.Off,
                     title = "Off",
-                    detail = "Only the vibration",
                     onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.Off)) },
                 )
                 Button(
@@ -295,26 +322,54 @@ private fun CheckOption(
             enabled = enabled,
             colors = CheckboxDefaults.colors(checkedColor = Amber, checkmarkColor = OnAmber, uncheckedColor = TextMuted),
         )
-        Text(title, color = if (enabled) TextPrimary else TextMuted.copy(alpha = 0.6f), modifier = Modifier.padding(start = 4.dp))
+        Text(title, color = if (enabled) TextPrimary else TextMuted.copy(alpha = 0.6f), modifier = Modifier.padding(start = 8.dp))
     }
 }
 
 @Composable
-internal fun ModeOption(selected: Boolean, title: String, detail: String, onSelect: () -> Unit) {
-    Row(
+internal fun ModeOption(selected: Boolean, title: String, detail: String? = null, onSelect: () -> Unit) {
+    // The circle sits level with the first line; details go beneath the name.
+    Column(
         Modifier
             .fillMaxWidth()
             .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = Amber, unselectedColor = TextMuted),
-        )
-        Column(Modifier.weight(1f)) {
-            Text(title, color = TextPrimary)
-            Text(detail, color = TextMuted, fontSize = 13.sp)
+        Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(selectedColor = Amber, unselectedColor = TextMuted),
+            )
+            Text(title, color = TextPrimary, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        }
+        if (detail != null) {
+            Text(
+                detail,
+                color = TextMuted,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(start = 32.dp, bottom = 4.dp),
+            )
+        }
+    }
+}
+
+/**
+ * The saved values under each microphone, "−35 dBFS · 4 s", the one in use marked. Bluetooth lists
+ * every device used so far.
+ */
+private fun micValuesText(settings: Settings, choice: MicChoice): String? {
+    fun values(key: String): String? = settings.valuesOf(key)?.let { v ->
+        val seconds = if (v.windowSeconds % 1f == 0f) v.windowSeconds.toInt().toString() else "%.1f".format(v.windowSeconds)
+        "${v.limitDb.roundToInt().toString().replace('-', '−')} dBFS · $seconds s" +
+            if (key == settings.activeMic) " · in use" else ""
+    }
+    return when (choice) {
+        MicChoice.Automatic -> values(MicTarget.AUTOMATIC)
+        MicChoice.Phone -> values(MicTarget.PHONE)
+        MicChoice.Headset -> values(MicTarget.HEADSET)
+        MicChoice.Bluetooth -> {
+            val keys = (settings.micValues.keys + settings.activeMic).filter { MicTarget.bluetoothName(it) != null }.sorted()
+            keys.takeIf { it.isNotEmpty() }?.joinToString("\n") { "${MicTarget.bluetoothName(it)}: ${values(it)}" }
         }
     }
 }
@@ -326,6 +381,7 @@ fun SettingsScreenPreview() {
         SettingsScreen(
             settings = Settings(),
             onSettingsChange = {},
+            onMicChoose = {},
             nextTestStrength = AlertStrength.Gentle,
             onTestVibration = {},
             onBack = {},

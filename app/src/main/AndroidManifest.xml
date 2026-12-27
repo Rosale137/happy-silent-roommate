@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Choosing a microphone: Bluetooth needs the call connection. Granted at install, no dialog. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Step 3: keep listening with the screen off. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

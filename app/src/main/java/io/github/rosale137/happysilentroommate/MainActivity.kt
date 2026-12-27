@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 val state by MonitorEngine.state.collectAsState()
                 val settings by MonitorEngine.settings.collectAsState()
                 val status by MonitorEngine.serviceStatus.collectAsState()
+                val micMessage by MonitorEngine.micMessage.collectAsState()
 
                 // Visual twin of the vibration, fading out: by default the elephant's sky and the
                 // number box turn coral (never the animals), or the whole screen, or nothing.
@@ -158,10 +159,14 @@ class MainActivity : ComponentActivity() {
                                 modifier = content,
                                 buzzes = MonitorEngine.buzzes,
                                 flash = { if (settings.flashMode == FlashMode.Boxes) flash.value else 0f },
+                                micMessage = micMessage,
+                                onCloseMicMessage = MonitorEngine::closeMicMessage,
+                                onShowMicMessage = MonitorEngine::showMicMessage,
                             )
                             Screen.Settings -> SettingsScreen(
                                 settings = settings,
                                 onSettingsChange = ::changeSettings,
+                                onMicChoose = MonitorEngine::chooseMic,
                                 nextTestStrength = nextTestStrength,
                                 onTestVibration = {
                                     MonitorEngine.testBuzz(nextTestStrength)

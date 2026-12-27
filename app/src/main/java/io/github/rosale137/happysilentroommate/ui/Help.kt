@@ -42,178 +42,227 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "Basics",
         "What does the app do?",
         {
-            "It helps you notice when you get louder than you want to be. For example in the " +
-                "evening, when a roommate, your family or the neighbours should not be disturbed, " +
-                "or when you simply want to keep your own voice down.\n\n" +
-                "The phone measures the noise level around it and vibrates as soon as it goes " +
-                "above the noise limit you set. Put the phone near you."
+            "It vibrates when you get louder than you want to be, for example in the evening, " +
+                "when a roommate, your family or the neighbours should not be disturbed.\n\n" +
+                "Put the phone near you. It measures the noise level and buzzes as soon as it " +
+                "goes above the noise limit you set."
         },
     ),
     Privacy(
         "Basics",
         "Is my voice recorded?",
         {
-            "No sound is recorded. Ten times a second the app calculates only the noise level, " +
-                "a single number, on this phone. The levels of the last 30 seconds are kept for " +
-                "the plot; older ones are thrown away. The app has no internet access, so nothing " +
-                "is sent anywhere."
+            "No. Ten times a second the app calculates a single number, the noise level, on this " +
+                "phone. Only the last 30 seconds are kept, for the plot.\n\n" +
+                "The app has no internet access, so nothing is sent anywhere."
+        },
+    ),
+    WhenListening(
+        "Basics",
+        "How do I start and stop?",
+        {
+            "Tap the round ▶ next to the number. The app then listens with the screen off and " +
+                "while you use other apps, until you tap ■ or Stop in the notification.\n\n" +
+                "Each start begins from zero: no buzzes counted, empty plot, gentle first buzz.\n\n" +
+                "With the quiet time on, the line under the number says when the app starts or " +
+                "stops by itself."
         },
     ),
     SetLimit(
         "Basics",
         "How do I find a good noise limit?",
         {
-            "Tap Start listening and talk at a volume that is fine for your surroundings. Watch the thick " +
-                "line in the plot and drag the dashed line a little above it. Then talk louder " +
-                "to check that it buzzes. The limit is saved. If the phone lies somewhere else, " +
-                "the right limit may change."
+            "Start listening and talk at a volume that is fine. Move the yellow handle of the " +
+                "dashed line a little above the thick line.\n\n" +
+                "Then talk louder to check that it buzzes. The limit is saved."
         },
     ),
-    WhenListening(
-        "Basics",
-        "When does the app listen?",
+    Microphone(
+        "Microphone",
+        "Which microphone does the app use?",
         {
-            "Only after you tap Start listening, or during the quiet time. Then it keeps going with the " +
-                "screen off and while you use other apps, until you tap Stop. Opening the app " +
-                "alone does not start it.\n\n" +
-                "Each start begins from zero: the buzz count and the plot are cleared, and the " +
-                "first buzz is gentle again."
+            "The one you choose in Settings:\n\n" +
+                "Automatic: Android decides, usually the phone's microphone. A plugged-in headset " +
+                "takes over, a Bluetooth one never does.\n\n" +
+                "Phone's microphone: always the built-in one.\n\n" +
+                "Headset or USB: a plugged-in headset, otherwise the phone's.\n\n" +
+                "Bluetooth: the Bluetooth device whenever it is connected, otherwise the phone's."
+        },
+    ),
+    Bluetooth(
+        "Microphone",
+        "What should I know about Bluetooth?",
+        {
+            "Put the headset or speakerphone where the noise matters, for example by the door. " +
+                "The phone stays with you and buzzes.\n\n" +
+                "The app uses the device's call connection. Meanwhile it plays no music and its " +
+                "battery drains faster. Speakers without a microphone don't work.\n\n" +
+                "Many headsets filter noise, so set the noise limit anew for it."
+        },
+    ),
+    MicSymbol(
+        "Microphone",
+        "What does the symbol next to the number mean?",
+        {
+            "It shows the microphone that measures: phone, headset or Bluetooth. White while " +
+                "listening, grey while not.\n\n" +
+                "Red and crossed out with a small phone: the chosen microphone was lost and the " +
+                "phone's measures instead.\n\n" +
+                "Tap it for details. A long press opens the settings."
+        },
+    ),
+    MicValues(
+        "Microphone",
+        "Does each microphone have its own noise limit?",
+        {
+            "Yes, and its own averaging time. Each Bluetooth device is recognised by its name. " +
+                "Set them in the plot while that microphone is in use.\n\n" +
+                "A microphone used for the first time starts with the values in use."
+        },
+    ),
+    MicLost(
+        "Microphone",
+        "What if the microphone gets disconnected?",
+        {
+            "The phone's microphone takes over, with its own values. A rattle of short pulses " +
+                "and a message tell you.\n\n" +
+                "The rattle comes again every 5 minutes until you close the message.\n\n" +
+                "When the microphone is back: three short pulses, and the app uses it again."
         },
     ),
     Elephant(
         "The elephant",
         "What do the elephant and the mouse show?",
         {
-            "The mouse is you, quiet as a mouse. It tiptoes while it is quiet, hums when you get " +
-                "close to the noise limit, hops from the calm-down line on and sings when it is " +
-                "too loud. Its notes fly to the elephant's ear.\n\n" +
-                "The elephant is the one you might disturb. It sleeps while it is quiet. At the " +
-                "first buzzes it says \"Shhh!\", then it trumpets, then it stamps, the same order " +
-                "as the buzzes get stronger. When it is quiet again it calms down slowly, one step " +
-                "per 10 seconds, lies down and goes back to sleep.\n\n" +
-                "In the settings you can hide the elephant or the plot, and choose which one is on top. " +
-                "Hiding the elephant saves a little battery while the app is open. In the background " +
-                "and with the screen off it costs nothing: it only moves while you look at it."
+            "The mouse is you, quiet as a mouse. It tiptoes while it is quiet, hums near the " +
+                "noise limit and hops and sings when it is too loud.\n\n" +
+                "The elephant is the one you might disturb. It sleeps while it is quiet. With the " +
+                "buzzes it says \"Shhh!\", then trumpets, then stamps. When it is quiet again, it " +
+                "slowly calms down and goes back to sleep.\n\n" +
+                "Hiding the elephant in Settings saves a little battery while the app is open. " +
+                "Otherwise it costs nothing: it only moves while you look at it."
         },
     ),
     PlotLines(
         "The plot",
         "What do the lines in the plot mean?",
         {
-            "The plot shows the noise level of the last 30 seconds, newest on the right.\n\n" +
-                "Thin grey line: the noise level of each tenth of a second.\n" +
-                "Thick line: the noise level averaged over the averaging time. This is what is " +
-                "compared with the limit; it turns coral above it.\n" +
-                "Dashed line: the noise limit. Drag it up or down.\n" +
-                "Dotted line: the end of the calm-down margin."
+            "Noise level of the last 30 s, newest on the right.\n\n" +
+                "Thin grey line: measured 10 times a second.\n" +
+                "Thick line: averaged noise level, coral above the limit.\n" +
+                "Dashed line: noise limit.\n" +
+                "Dotted line: calm-down margin.\n\n" +
+                "Move the yellow handles to set the noise limit and the averaging time."
         },
     ),
     Band(
         "The plot",
         "What is the averaging time (shaded band)?",
         {
-            "The thick line is the average noise level over the shaded stretch at the right " +
-                "end of the plot, now ${fmt(it.windowSeconds)} s. Drag its left edge to change it.\n\n" +
-                "Longer: a short laugh, cough or door bang does not reach the limit, only " +
-                "lasting loud talk does. Shorter: it reacts faster, and also stops buzzing " +
-                "sooner once you are quieter.\n\n" +
-                "Technical term: integration time."
+            "The thick line averages over the shaded stretch, now ${fmt(it.windowSeconds)} s. " +
+                "Move its yellow handle to change it.\n\n" +
+                "Longer: a short laugh or a door bang doesn't count, only lasting loud talk.\n" +
+                "Shorter: it reacts faster and calms down sooner."
         },
     ),
     Dbfs(
         "The plot",
         "What does dBFS mean?",
         {
-            "Decibels relative to the loudest sound the microphone can capture: 0 is the maximum, " +
-                "everything else is negative. It is not the same as dB on a sound meter and " +
-                "differs between phones, which is why you set the limit by trying it out. The " +
-                "plot shows -80 to -10; anything outside sits on the edge."
+            "Decibels below the loudest sound the microphone can take: 0 is the maximum, so all " +
+                "values are negative.\n\n" +
+                "They differ between phones and microphones. That's why you set the limit by " +
+                "trying it out."
         },
     ),
     WhenBuzz(
         "Buzzing",
         "When does the phone buzz?",
         {
-            "As soon as the averaged noise level (the thick line) goes above the noise limit " +
-                "(the dashed line). While it stays above, the phone reminds you again, faster " +
-                "and stronger each time: first a soft tap, then two taps, then a long buzz. The " +
-                "elephant's sky and the number flash along (in Settings: the whole screen, or off).\n\n" +
+            "When the thick line goes above the dashed line. While it stays above, the buzzes " +
+                "come faster and stronger: a soft tap, two taps, a long buzz.\n\n" +
                 "With your settings: buzz, then after ${reminderSequenceText(it)}.\n\n" +
-                "You can change the speed in Settings."
+                "The screen can flash along: the number (and the elephant's sky), the whole " +
+                "screen, or nothing."
         },
     ),
     CalmDown(
         "Buzzing",
         "What does the calm-down margin do?",
         {
-            "It decides when you count as quiet again. Above the noise limit the phone buzzes; " +
-                "to end the loud phase you have to get below the dotted line, the margin below " +
-                "the limit (now ${it.hysteresisDb.toInt()} dB).\n\n" +
-                "Why: a voice often hovers around the limit, just above, just below, just " +
-                "above. Without a margin, every rise would be a new loud phase and could buzz " +
-                "right away. With the margin it stays one phase: the reminders keep their pace, " +
-                "and the urgency only starts to fade once you are below the dotted line.\n\n" +
-                "Larger margin: you have to get clearly quieter. 0 dB: only the limit counts.\n\n" +
-                "Technical term: hysteresis."
+            "To count as quiet again, you have to get below the dotted line, ${it.hysteresisDb.toInt()} dB " +
+                "under the limit.\n\n" +
+                "A voice often hovers around the limit. Without the margin, every small rise " +
+                "would start a new loud phase."
         },
     ),
     KeepsBuzzing(
         "Buzzing",
         "Why does it keep buzzing fast after I got quieter?",
         {
-            "Once you are below the dotted line, the urgency fades one step every 10 seconds. " +
-                "If you get loud again soon, it goes on fast and strong where it was; after a " +
-                "longer quiet stretch it starts gently again. A shorter averaging time makes the " +
-                "thick line drop sooner once you are quieter."
+            "Below the dotted line, the buzzes get gentler one step every 10 seconds. If you get " +
+                "loud again soon, they go on where they were.\n\n" +
+                "A shorter averaging time makes the thick line drop sooner."
         },
     ),
     NoVibration(
         "Buzzing",
         "Why did the phone not vibrate?",
         {
-            "Check that the app is listening (Start listening on the main screen) and that the thick line " +
-                "really went above the dashed line. With Do Not Disturb on, Android blocks the " +
-                "vibration; the screen and the notification still show when it is too loud."
+            "Check that the app is listening (■ next to the number) and that the thick line went " +
+                "above the dashed line.\n\n" +
+                "With Do Not Disturb on, Android blocks the vibration."
         },
     ),
     BuzzNoTalk(
         "Buzzing",
         "Why does it buzz when nobody is talking?",
         {
-            "The microphone measures every sound, not only voices: music, a TV, dishes, a door. " +
-                "If that happens often, raise the noise limit a little or make the averaging time " +
-                "longer. When you knowingly make noise, for example a call or a film, tap Stop."
+            "The microphone hears every sound: music, TV, dishes, a door.\n\n" +
+                "Raise the noise limit a little or make the averaging time longer. For a call or " +
+                "a film, simply stop listening."
+        },
+    ),
+    QuietTime(
+        "Quiet time",
+        "What is the quiet time?",
+        {
+            "Hours in which the app listens by itself, for example 22:00 to 07:00.\n\n" +
+                "Outside them, ▶ starts it by hand. During them, ■ stops it until the next quiet " +
+                "time.\n\n" +
+                "How it starts, you choose in Settings: Standby or Reminder."
+        },
+    ),
+    Standby(
+        "Quiet time",
+        "What does Standby do?",
+        {
+            "The app waits in the background and starts listening by itself at the start time.\n\n" +
+                "Meanwhile a small silent notification stays, with the microphone off."
+        },
+    ),
+    Reminder(
+        "Quiet time",
+        "What does Reminder do?",
+        {
+            "Nothing runs during the day. At the start time a notification appears; one tap " +
+                "starts listening."
         },
     ),
     Notification(
         "Background",
         "Why is there a notification?",
         {
-            "Android requires a notification while an app uses the microphone in the background. " +
-                "It shows the number of buzzes, turns coral while it is too loud and has a Stop " +
-                "button. In standby a small silent notification stays all day, with the " +
-                "microphone off."
-        },
-    ),
-    QuietTime(
-        "Background",
-        "What is the quiet time?",
-        {
-            "The hours in which the app listens on its own, e.g. 22:00 to 07:00 (it may run past " +
-                "midnight). Outside them the microphone is off unless you tap Start listening. \"Stop for " +
-                "tonight\" ends it until the next quiet time.\n\n" +
-                "You set it in Settings, and how it starts:\n" +
-                "Standby: waits in the background and starts by itself.\n" +
-                "Reminder: nothing runs during the day; at the start time one tap on a " +
-                "notification starts it."
+            "Android requires it while an app uses the microphone in the background.\n\n" +
+                "It shows the buzzes, turns coral while it is too loud and has a Stop button."
         },
     ),
     Restart(
         "Background",
-        "What happens after a phone restart?",
+        "What happens after the phone restarts?",
         {
-            "Android does not let the app switch on the microphone by itself after a restart. " +
-                "In standby, a notification asks for one tap; opening the app works too."
+            "Android doesn't let the app switch on the microphone by itself after a restart. " +
+                "In Standby, a notification asks for one tap; opening the app works too."
         },
     ),
 }

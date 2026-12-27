@@ -45,8 +45,9 @@ fun QuietTimeCard(settings: Settings, onSettingsChange: (Settings) -> Unit) {
             Text("Quiet time", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             InfoButton(
                 title = "Quiet time",
-                text = "Listening starts and stops on its own at these times. Standby starts by " +
-                    "itself; Reminder asks for one tap at the start time.",
+                text = "The app listens by itself between these times.\n\n" +
+                    "Standby: starts by itself; a small notification stays all day.\n\n" +
+                    "Reminder: at the start time, one tap on a notification starts it.",
                 more = HelpTopic.QuietTime,
             )
             Spacer(Modifier.weight(1f))
@@ -79,13 +80,11 @@ fun QuietTimeCard(settings: Settings, onSettingsChange: (Settings) -> Unit) {
             ModeOption(
                 selected = settings.autoMode == AutoMode.Standby,
                 title = "Standby",
-                detail = "Starts by itself, small notification all day",
                 onSelect = { onSettingsChange(settings.copy(autoMode = AutoMode.Standby)) },
             )
             ModeOption(
                 selected = settings.autoMode == AutoMode.Reminder,
                 title = "Reminder",
-                detail = "One tap on a notification at the start time",
                 onSelect = { onSettingsChange(settings.copy(autoMode = AutoMode.Reminder)) },
             )
         }
