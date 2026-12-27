@@ -30,7 +30,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.rosale137.happysilentroommate.audio.averageDb
+import io.github.rosale137.happysilentroommate.audio.averageDbOrNull
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import io.github.rosale137.happysilentroommate.settings.Settings
 import io.github.rosale137.happysilentroommate.ui.theme.Coral
 import io.github.rosale137.happysilentroommate.ui.theme.HappysilentroommateTheme
@@ -50,8 +55,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Main screen: listening and the live level with the scope (which is also where the limit is
- * set). Everything set only once lives in [SettingsScreen], explanations in [HelpScreen].
+ * Main screen: the live level in the middle, the elephant and the plot above and below it (as set
+ * in the settings; the plot is also where the limit is set), the listening button at the bottom.
+ * Everything set only once lives in [SettingsScreen], explanations in [HelpScreen].
  */
 @Composable
 fun MonitorScreen(
@@ -67,22 +73,18 @@ fun MonitorScreen(
     onOpenSettings: () -> Unit,
     onResetCount: () -> Unit,
     modifier: Modifier = Modifier,
+    buzzes: Flow<AlertStrength> = emptyFlow(),
+    flash: () -> Float = { 0f },
 ) {
     val openHelp = LocalOpenHelp.current
     val powers = state.powers
-    val micError = state.micError
-    val alertCount = state.alertCount
-    val lastAlertAt = state.lastAlertAt
-    val average = averageDb(powers, settings.windowChunks)
-    val above = average > settings.limitDb
-    val levelColor = if (above) Coral else Teal
+    val average = averageDbOrNull(powers, settings.windowChunks)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Happy Silent Roommate", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -111,47 +113,106 @@ fun MonitorScreen(
             return@Column
         }
 
-        ListeningCard(
-            status = status,
-            settings = settings,
-            onStartListening = onStartListening,
-            onStopListening = onStopListening,
-            onStopForTonight = onStopForTonight,
-        )
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val elephant: @Composable () -> Unit = {
+                if (settings.showElephant) {
+                    ElephantScene(
+                        input = SceneInput(
+                            listening = status.listening,
+                            levelDb = average,
+                            limitDb = settings.limitDb,
+                            marginDb = settings.hysteresisDb,
+                            urgencyStage = state.urgencyStage,
+                            loudStretch = state.loudStretch,
+                            quietSinceMs = state.quietSinceMs,
+                        ),
+                        buzzes = buzzes,
+                        flash = flash,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(210.dp)
+                            .clip(RoundedCornerShape(22.dp)),
+                    )
+                }
+            }
+            val plot: @Composable () -> Unit = {
+                if (settings.showPlot) {
+                    Card(padding = 12.dp) {
+                        ScopeView(
+                            powers = powers,
+                            windowSeconds = settings.windowSeconds,
+                            onWindowSecondsChange = { onSettingsChange(settings.copy(windowSeconds = it)) },
+                            limitDb = settings.limitDb,
+                            onLimitChange = { onSettingsChange(settings.copy(limitDb = it)) },
+                            hysteresisDb = settings.hysteresisDb,
+                            plotHeight = if (settings.showElephant) 190.dp else 260.dp,
+                        )
+                    }
+                }
+            }
+            // The number sits in the middle: one view above it, the other below.
+            if (settings.elephantOnTop) elephant() else plot()
+            LevelCard(state = state, settings = settings, average = average, onResetCount = onResetCount, flash = flash)
+            if (settings.elephantOnTop) plot() else elephant()
+            state.micError?.let { Text("Microphone problem: $it", color = Coral, fontSize = 13.sp) }
+            // The last box, right after the others.
+            ListeningButton(
+                status = status,
+                settings = settings,
+                onStartListening = onStartListening,
+                onStopListening = onStopListening,
+                onStopForTonight = onStopForTonight,
+            )
+        }
+    }
+}
 
-        Card(spacing = 8.dp, padding = 20.dp) {
+/** The averaged level, big, with the buzz count and its Reset. */
+@Composable
+private fun LevelCard(
+    state: MonitorState,
+    settings: Settings,
+    average: Double?,
+    onResetCount: () -> Unit,
+    flash: () -> Float,
+) {
+    val above = average != null && average > settings.limitDb
+    val lastAlertAt = state.lastAlertAt
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .drawBehind {
+                drawRect(Surface1)
+                val f = flash()
+                if (f > 0f) drawRect(Coral.copy(alpha = f))
+            }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    if (powers.isEmpty()) "–" else average.roundToInt().toString(),
-                    fontSize = 56.sp,
+                    if (average == null) "–" else average.roundToInt().toString(),
+                    fontSize = 52.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (powers.isEmpty()) TextMuted else levelColor,
+                    color = if (average == null) TextMuted else if (above) Coral else Teal,
                     modifier = Modifier.semantics {
                         stateDescription = if (above) "above the limit" else "below the limit"
                     },
                 )
-                Text(
-                    "  dBFS",
-                    color = TextMuted,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(bottom = 10.dp).weight(1f),
-                )
-                InfoButton(
-                    title = "The plot",
-                    text = "The noise level of the last 30 seconds. Drag the dashed line to set the " +
-                        "noise limit, and the edge of the shaded band to set the averaging time.",
-                    more = HelpTopic.PlotLines,
-                    modifier = Modifier.padding(bottom = 6.dp),
-                )
+                Text("  dBFS", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 9.dp))
             }
-            // Fixed height, so the plot does not jump when the Reset button appears.
+            // Fixed height, so nothing jumps when the Reset button appears.
             Row(Modifier.height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when (lastAlertAt) {
                         null -> "No buzz yet"
                         else -> {
                             val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastAlertAt))
-                            val count = if (alertCount == 1) "1 buzz" else "$alertCount buzzes"
+                            val count = if (state.alertCount == 1) "1 buzz" else "${state.alertCount} buzzes"
                             "$count · last $time"
                         }
                     },
@@ -169,26 +230,20 @@ fun MonitorScreen(
                     ) { Text("Reset", color = Amber, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
-
-            ScopeView(
-                powers = powers,
-                windowSeconds = settings.windowSeconds,
-                onWindowSecondsChange = { onSettingsChange(settings.copy(windowSeconds = it)) },
-                limitDb = settings.limitDb,
-                onLimitChange = { onSettingsChange(settings.copy(limitDb = it)) },
-                hysteresisDb = settings.hysteresisDb,
-            )
-
-            if (micError != null) {
-                Text("Microphone problem: $micError", color = Coral, fontSize = 13.sp)
-            }
         }
+        InfoButton(
+            title = "Elephant and plot",
+            text = "The mouse is you, the elephant is the one you might disturb. The plot shows the noise " +
+                "level of the last 30 seconds: drag the dashed line to set the noise limit.",
+            more = HelpTopic.Elephant,
+            modifier = Modifier.align(Alignment.TopEnd),
+        )
     }
 }
 
-/** Status line and the one button that fits it: start, stop, or stop for tonight. */
+/** The one button that fits the status, with the status on it, and its "?" beneath. */
 @Composable
-private fun ListeningCard(
+private fun ListeningButton(
     status: ServiceStatus,
     settings: Settings,
     onStartListening: () -> Unit,
@@ -203,37 +258,35 @@ private fun ListeningCard(
         ServiceStatus.ListeningAuto -> "Listening until $end"
         ServiceStatus.ListeningManual -> "Listening"
     }
-    Card(spacing = 12.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                fontWeight = FontWeight.SemiBold,
-                color = if (status.listening) Teal else TextPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            InfoButton(
-                title = "Listening",
-                text = "Start listening: the app checks the noise level and buzzes, also with the screen " +
-                    "off and in other apps, until you tap Stop.",
-                more = HelpTopic.WhenListening,
-            )
-        }
-        val (label, onClick) = when (status) {
-            ServiceStatus.Off -> "Start listening" to onStartListening
-            ServiceStatus.Waiting -> "Start now" to onStartListening
-            ServiceStatus.ListeningAuto -> "Stop for tonight" to onStopForTonight
-            ServiceStatus.ListeningManual -> "Stop" to onStopListening
-        }
+    val (label, onClick) = when (status) {
+        ServiceStatus.Off -> "Start listening" to onStartListening
+        ServiceStatus.Waiting -> "Start now" to onStartListening
+        ServiceStatus.ListeningAuto -> "Stop for tonight" to onStopForTonight
+        ServiceStatus.ListeningManual -> "Stop listening" to onStopListening
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Button(
             onClick = onClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .height(60.dp),
+            shape = RoundedCornerShape(30.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (status.listening) Surface2 else Teal,
                 contentColor = if (status.listening) TextPrimary else MaterialTheme.colorScheme.onPrimary,
             ),
-        ) { Text(label, fontWeight = FontWeight.Bold) }
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(label, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(title, fontSize = 12.sp, modifier = Modifier.alpha(0.8f))
+            }
+        }
+        InfoButton(
+            title = "Listening",
+            text = "Start listening: the app checks the noise level and buzzes, also with the screen " +
+                "off and in other apps, until you tap Stop.",
+            more = HelpTopic.WhenListening,
+        )
     }
 }
 

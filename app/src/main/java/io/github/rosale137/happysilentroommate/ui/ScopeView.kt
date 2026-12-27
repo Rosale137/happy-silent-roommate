@@ -66,7 +66,7 @@ const val LIMIT_MAX_DB = SCOPE_MAX_DB
 // the bottom one holds the integration-time pill, so neither covers measurement values.
 private val LEFT_MARGIN: Dp = 48.dp
 private val BOTTOM_MARGIN: Dp = 32.dp
-private val PLOT_HEIGHT: Dp = 260.dp
+private val DEFAULT_PLOT_HEIGHT: Dp = 260.dp
 
 private fun dbToFraction(db: Float) =
     ((db - SCOPE_MIN_DB) / (SCOPE_MAX_DB - SCOPE_MIN_DB)).coerceIn(0f, 1f)
@@ -93,6 +93,7 @@ fun ScopeView(
     onLimitChange: (Float) -> Unit,
     hysteresisDb: Float,
     modifier: Modifier = Modifier,
+    plotHeight: Dp = DEFAULT_PLOT_HEIGHT,
 ) {
     val measurer = rememberTextMeasurer()
     val labelStyle = TextStyle(color = TextMuted, fontSize = 10.sp)
@@ -109,12 +110,12 @@ fun ScopeView(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(PLOT_HEIGHT + BOTTOM_MARGIN)
+                .height(plotHeight + BOTTOM_MARGIN)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Navy)
-                .pointerInput(Unit) {
+                .pointerInput(plotHeight) {
                     val leftPad = LEFT_MARGIN.toPx()
-                    val plotH = PLOT_HEIGHT.toPx()
+                    val plotH = plotHeight.toPx()
                     val grab = 32.dp.toPx()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -155,7 +156,7 @@ fun ScopeView(
                 },
         ) {
             val leftPad = LEFT_MARGIN.toPx()
-            val plotH = PLOT_HEIGHT.toPx()
+            val plotH = plotHeight.toPx()
             val plotWidth = size.width - leftPad
             val step = plotWidth / (HISTORY_CHUNKS - 1)
 

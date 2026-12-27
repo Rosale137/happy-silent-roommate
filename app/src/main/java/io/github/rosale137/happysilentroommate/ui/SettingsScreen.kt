@@ -13,6 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RadioButton
@@ -34,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rosale137.happysilentroommate.alerts.AlertStrength
+import io.github.rosale137.happysilentroommate.settings.FlashMode
 import io.github.rosale137.happysilentroommate.settings.Settings
 import io.github.rosale137.happysilentroommate.ui.theme.Amber
 import io.github.rosale137.happysilentroommate.ui.theme.HappysilentroommateTheme
@@ -64,6 +68,38 @@ fun SettingsScreen(
         ) {
             QuietTimeCard(settings = settings, onSettingsChange = onSettingsChange)
 
+            Card(spacing = 0.dp) {
+                SectionTitle(
+                    "Display",
+                    InfoTexts(
+                        "Display",
+                        "What the main screen shows above and below the noise level.",
+                        HelpTopic.Elephant,
+                    ),
+                )
+                CheckOption("Show the elephant", settings.showElephant) {
+                    onSettingsChange(settings.copy(showElephant = it))
+                }
+                // Only means something while both are shown.
+                CheckOption(
+                    "Elephant on top",
+                    settings.elephantOnTop,
+                    enabled = settings.showElephant && settings.showPlot,
+                    modifier = Modifier.padding(start = 28.dp), // a sub-option of the elephant
+                ) { onSettingsChange(settings.copy(elephantOnTop = it)) }
+                CheckOption("Show the plot", settings.showPlot) {
+                    onSettingsChange(settings.copy(showPlot = it))
+                }
+                if (!settings.showPlot) {
+                    Text(
+                        "Without the plot, the noise limit and the averaging time can't be changed.",
+                        color = TextMuted,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(start = 12.dp, bottom = 4.dp),
+                    )
+                }
+            }
+
             Card(spacing = 4.dp) {
                 SectionTitle(
                     "Buzzing",
@@ -93,6 +129,25 @@ fun SettingsScreen(
                             "(the dotted line in the plot).",
                         HelpTopic.CalmDown,
                     ),
+                )
+                Text("Flash along with a buzz", modifier = Modifier.padding(top = 8.dp))
+                ModeOption(
+                    selected = settings.flashMode == FlashMode.Boxes,
+                    title = "Elephant's sky and number",
+                    detail = "Only the number box if the elephant is hidden",
+                    onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.Boxes)) },
+                )
+                ModeOption(
+                    selected = settings.flashMode == FlashMode.WholeScreen,
+                    title = "Whole screen",
+                    detail = "A coral wash over everything",
+                    onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.WholeScreen)) },
+                )
+                ModeOption(
+                    selected = settings.flashMode == FlashMode.Off,
+                    title = "Off",
+                    detail = "Only the vibration",
+                    onSelect = { onSettingsChange(settings.copy(flashMode = FlashMode.Off)) },
                 )
                 Button(
                     onClick = onTestVibration,
@@ -217,6 +272,30 @@ private fun LabeledSlider(
                 inactiveTickColor = TextMuted,
             ),
         )
+    }
+}
+
+@Composable
+private fun CheckOption(
+    title: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, onValueChange = onChange, role = Role.Checkbox),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = CheckboxDefaults.colors(checkedColor = Amber, checkmarkColor = OnAmber, uncheckedColor = TextMuted),
+        )
+        Text(title, color = if (enabled) TextPrimary else TextMuted.copy(alpha = 0.6f), modifier = Modifier.padding(start = 4.dp))
     }
 }
 

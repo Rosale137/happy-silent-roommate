@@ -27,7 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -37,6 +39,7 @@ import io.github.rosale137.happysilentroommate.monitor.MonitorEngine
 import io.github.rosale137.happysilentroommate.monitor.MonitorService
 import io.github.rosale137.happysilentroommate.monitor.ServiceStatus
 import io.github.rosale137.happysilentroommate.settings.AutoMode
+import io.github.rosale137.happysilentroommate.settings.FlashMode
 import io.github.rosale137.happysilentroommate.settings.Settings
 import io.github.rosale137.happysilentroommate.ui.HelpScreen
 import io.github.rosale137.happysilentroommate.ui.HelpTopic
@@ -103,10 +106,12 @@ class MainActivity : ComponentActivity() {
                 val settings by MonitorEngine.settings.collectAsState()
                 val status by MonitorEngine.serviceStatus.collectAsState()
 
-                // Visual twin of the vibration: a coral wash over the whole screen that fades out.
+                // Visual twin of the vibration, fading out: by default the elephant's sky and the
+                // number box turn coral (never the animals), or the whole screen, or nothing.
                 val flash = remember { Animatable(0f) }
                 LaunchedEffect(Unit) {
                     MonitorEngine.buzzes.collectLatest { strength ->
+                        if (MonitorEngine.settings.value.flashMode == FlashMode.Off) return@collectLatest
                         flash.snapTo(
                             when (strength) {
                                 AlertStrength.Gentle -> 0.3f
@@ -117,14 +122,19 @@ class MainActivity : ComponentActivity() {
                         flash.animateTo(0f, tween(FLASH_FADE_MS))
                     }
                 }
+                val background = MaterialTheme.colorScheme.background
                 Scaffold(
                     modifier = Modifier
                         .fillMaxSize()
+                        .drawBehind { drawRect(background) }
                         .drawWithContent {
                             drawContent()
-                            if (flash.value > 0f) drawRect(Coral.copy(alpha = flash.value))
+                            if (settings.flashMode == FlashMode.WholeScreen && flash.value > 0f) {
+                                drawRect(Coral.copy(alpha = flash.value))
+                            }
                         },
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
                 ) { innerPadding ->
                     val openHelp: (HelpTopic?) -> Unit =
                         { backStack.add(Screen.Help(it)) }
@@ -146,6 +156,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenSettings = { backStack.add(Screen.Settings) },
                                 onResetCount = MonitorEngine::resetCount,
                                 modifier = content,
+                                buzzes = MonitorEngine.buzzes,
+                                flash = { if (settings.flashMode == FlashMode.Boxes) flash.value else 0f },
                             )
                             Screen.Settings -> SettingsScreen(
                                 settings = settings,

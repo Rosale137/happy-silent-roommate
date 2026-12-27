@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Silent Roommate: elephant mascot</title>
+<style>
+:root{--bg:#0F1424;--s1:#1A2038;--s2:#252C4A;--text:#EEF0F8;--muted:#A3AACB;--teal:#5DD6B5;--coral:#FF8A7A;--amber:#F5B454;--track:#2A3358}
+*{box-sizing:border-box}
+body{margin:0;background:#070A14;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:32px}
+h1{margin:0 0 6px;font-size:28px}
+.lead{margin:0 0 24px;color:var(--muted);max-width:80ch;line-height:1.5}
+.wrap{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+
+/* phone */
+.phone{position:relative;width:390px;height:844px;border:1px solid #2A3358;border-radius:28px;background:var(--bg);overflow:hidden;padding:20px;display:flex;flex-direction:column;gap:14px}
+.flash{position:absolute;inset:0;background:var(--coral);opacity:0;pointer-events:none}
+.hdr{display:flex;align-items:center;gap:8px}
+.hdr h2{flex:1;margin:0;font-size:21px}
+.rb{width:36px;height:36px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-weight:700}
+.q{width:24px;height:24px;border-radius:50%;background:var(--s2);color:var(--muted);display:grid;place-items:center;font-size:13px;font-weight:700}
+.numcard{background:var(--s1);border-radius:22px;padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.numcard .q{position:absolute;right:12px;top:12px}
+.level{display:flex;align-items:flex-end;gap:8px}
+.level b{font-size:52px;line-height:1}
+.level .unit{color:var(--muted);font-size:13px;padding-bottom:7px}
+.buzzline{color:var(--muted);font-size:13px;display:flex;gap:12px;align-items:center;height:22px}
+.buzzline em{color:var(--amber);font-style:normal;font-weight:600;cursor:pointer}
+.scene{border-radius:18px;overflow:hidden;background:linear-gradient(#141B33,#1B2342 70%,#222A4C);height:210px;flex:none}
+.scene svg{display:block;width:100%;height:100%}
+canvas.plot{width:100%;height:180px;border-radius:18px;background:#0B1020;display:block;flex:none}
+.spacer{flex:1}
+.listen{border-radius:28px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.listen b{font-size:16px}
+.listen small{font-size:12px;opacity:.8}
+.listen.on{background:var(--s2);color:var(--text)}
+.listen.off{background:var(--teal);color:#06261D}
+.under{display:flex;justify-content:center;margin-top:-6px}
+.hidden{display:none !important}
+
+/* notification preview */
+.notif{background:#E9EAF2;color:#1B1E2B;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.notif .top{display:flex;gap:10px;align-items:center}
+.notif .ic{width:28px;height:28px;border-radius:50%;background:#F5B454;display:grid;place-items:center;flex:none}
+.notif .ic svg{width:22px;height:22px}
+.notif .txt{flex:1;min-width:0}
+.notif .app{font-size:11px;color:#5C6178}
+.notif .title{font-weight:700;font-size:14px}
+.notif .body{font-size:13px;color:#3B4058}
+.notif .thumb{width:58px;height:40px;border-radius:10px;overflow:hidden;flex:none}
+.notif .big{height:130px;border-radius:14px;overflow:hidden}
+.notif .thumb svg,.notif .big svg{width:100%;height:100%;display:block;background:linear-gradient(#141B33,#222A4C)}
+.notif .act{font-size:13px;font-weight:700;color:#8A5A00}
+.notif.coral{background:#FFD9D2}
+
+/* controls */
+.panel{width:440px;display:flex;flex-direction:column;gap:18px}
+.box{background:#0F1424;border:1px solid #2A3358;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.box h3{margin:0;font-size:16px}
+label{color:var(--muted);font-size:14px}
+label.cb{display:flex;gap:10px;align-items:center;color:var(--text);cursor:pointer}
+label.cb input{width:18px;height:18px;accent-color:var(--amber)}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:var(--s2);color:var(--text);border:0;border-radius:12px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+button.on{background:var(--amber);color:#1A1206;font-weight:700}
+.readout{font-size:14px;color:var(--muted);line-height:1.7}
+.readout b{color:var(--text)}
+.small{font-size:12px;color:var(--muted)}
+table{border-collapse:collapse;font-size:13px;color:var(--muted)}
+td,th{text-align:left;padding:5px 8px;border-top:1px solid #222A48;vertical-align:top}
+th{color:var(--text)}
+tr.now td{color:var(--text);background:#1A2038}
+</style>
+</head>
+<body>
+<h1>Elephant mascot</h1>
+<p class="lead">Mockup for step B, version 4. The elephant is the one who gets disturbed; the little mouse is you
+("quiet as a mouse"). The mouse follows your level directly: it tiptoes while it is quiet, hums when it gets close
+to the limit, hops from the calm-down line on and sings coral notes above the limit; its notes drift to the
+elephant's ear. The elephant follows the app's
+existing alert order: gentle buzz: "Shhh!", medium: it trumpets in protest, strong: it stamps; then it calms down
+smoothly, the same order backwards. Copy of the app's alert logic with the default settings (limit −35, calm-down
+margin 5 dB, averaging time 3 s, reminders 10 s → 2 s). Silent: all sounds are only drawn.</p>
+
+<div class="wrap">
+  <div class="phone" id="phone">
+    <div class="hdr"><h2>Happy Silent Roommate</h2><div class="rb">?</div><div class="rb">⚙</div></div>
+
+    <div class="scene" id="scene">
+      <svg viewBox="45 20 230 140" id="sceneSvg">
+        <defs><clipPath id="holeClip"><rect x="-40" y="0" width="400" height="156"/><ellipse cx="246" cy="156" rx="7.5" ry="3.4"/></clipPath></defs>
+        <g id="stars"></g>
+        <rect x="-40" y="138" width="400" height="40" fill="#2A3358"/>
+        <g id="world">
+          <!-- the mouse hole -->
+          <path d="M236,156 a10,7 0 0 1 20,0 z" fill="#323B63"/>
+          <ellipse cx="246" cy="156" rx="7" ry="3.2" fill="#0F1424"/>
+          <ellipse id="shadow" cx="135" cy="151" rx="49" ry="5" fill="#000" opacity=".22"/>
+          <g id="dust"></g>
+          <g id="el">
+            <g fill="#7E88AA">
+              <rect id="lf1" x="-30" width="13" rx="6"/>
+              <rect id="lf2" x="20" width="13" rx="6"/>
+            </g>
+            <path id="tail" d="M-48,-58 q-10,6 -9,22" stroke="#9AA4C4" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <ellipse id="body" cx="-5" cy="-52" rx="44" ry="30" fill="#9AA4C4"/>
+            <g fill="#9AA4C4">
+              <rect id="ln1" x="-40" width="14" rx="6"/>
+              <rect id="ln2" x="12" width="14" rx="6"/>
+            </g>
+            <g id="headG">
+              <circle cx="36" cy="-68" r="22" fill="#9AA4C4"/>
+              <path id="trunk" fill="none" stroke="#9AA4C4" stroke-width="9" stroke-linecap="round"/>
+              <path d="M49,-55 q6,6 12,3" stroke="#F2EEE4" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <ellipse id="ear" cx="25" cy="-66" rx="13" ry="18" fill="#7E88AA"/>
+              <ellipse id="eyeOpen" cx="45" cy="-74" rx="3" ry="3" fill="#0F1424"/>
+              <path id="eyeShut" d="M42,-74 q3,2.5 6,0" stroke="#0F1424" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+              <g id="sound" stroke="#FF8A7A" stroke-width="3" fill="none" stroke-linecap="round"></g>
+            </g>
+          </g>
+          <ellipse id="mshadow" cx="200" cy="156" rx="9" ry="1.8" fill="#000" opacity=".25"/>
+          <!-- the mouse: you. Drawn facing left; flipped when it walks right. -->
+          <g id="mclip"><g id="mouse">
+            <g id="mbody">
+              <path id="mtail" d="M8,-5 q8,-1 11,-8" stroke="#D9BE98" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+              <rect id="mf1" x="-6" y="-2" width="3" height="2" rx="1" fill="#CDB28E"/>
+              <rect id="mf2" x="3" y="-2" width="3" height="2" rx="1" fill="#CDB28E"/>
+              <ellipse cx="0" cy="-6" rx="9" ry="6" fill="#E3CBA8"/>
+              <g id="mhead">
+                <circle cx="-8" cy="-9" r="5" fill="#E3CBA8"/>
+                <g id="mear">
+                  <circle cx="-6" cy="-14" r="3.4" fill="#E3CBA8"/>
+                  <circle cx="-6" cy="-14" r="1.9" fill="#F2B8C6"/>
+                </g>
+                <circle id="mnose" cx="-13" cy="-8.5" r="1.3" fill="#F2B8C6"/>
+                <circle cx="-10" cy="-10.5" r="1" fill="#0F1424"/>
+                <ellipse id="mpaw" cx="-12.5" cy="-7" rx="2.2" ry="1.7" fill="#CDB28E" opacity="0"/>
+              </g>
+            </g>
+          </g></g>
+          <g id="notes" font-family="system-ui"></g>
+          <!-- the Shhh bubble -->
+          <g id="bubble" opacity="0">
+            <rect x="175" y="40" width="48" height="21" rx="10" fill="#EEF0F8"/>
+            <path d="M185,60 l-5,8 l11,-8 z" fill="#EEF0F8"/>
+            <text x="199" y="55" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" fill="#1B1E2B">Shhh!</text>
+          </g>
+        </g>
+        <g id="zzz" fill="#A3AACB" font-family="system-ui" font-weight="700"></g>
+      </svg>
+    </div>
+
+    <div class="numcard" id="numcard">
+      <div class="level"><b id="num">–</b><span class="unit">dBFS</span></div>
+      <div class="buzzline"><span id="buzztext">No buzz yet</span><em id="reset" class="hidden">Reset</em></div>
+      <span class="q">?</span>
+    </div>
+
+    <canvas class="plot" id="plot" width="700" height="360"></canvas>
+
+    <div class="spacer"></div>
+    <div class="listen on" id="listen"><b id="listenAction">Stop listening</b><small id="listenStatus">Listening</small></div>
+    <div class="under"><span class="q">?</span></div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <div class="panel">
+    <div class="box">
+      <h3>Your voice</h3>
+      <label>Level of the sound around the phone: <b id="voiceVal">−60</b> dBFS</label>
+      <input type="range" id="voice" min="-80" max="-10" value="-60">
+      <div class="row">
+        <button id="story">▶ Play the story</button>
+        <span style="color:var(--muted);font-size:14px">Speed</span>
+        <button data-speed="1">×1</button><button data-speed="3" class="on">×3</button><button data-speed="6">×6</button>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Display (in Settings)</h3>
+      <label class="cb"><input type="checkbox" id="showEl" checked> Show the elephant</label>
+      <label class="cb"><input type="checkbox" id="showPlot" checked> Show the plot</label>
+      <label class="cb"><input type="checkbox" id="elTop" checked> Elephant on top (otherwise the plot)</label>
+    </div>
+    <div class="box">
+      <h3>Notification</h3>
+      <div class="notif" id="notif">
+        <div class="top">
+          <div class="ic" id="ic1"></div>
+          <div class="txt"><div class="app">Happy Silent Roommate · now</div><div class="title" id="nTitle">Listening</div><div class="body" id="nBody">No buzz yet</div></div>
+          <div class="thumb" id="nThumb"></div>
+        </div>
+      </div>
+      <div class="notif" id="notifBig">
+        <div class="top">
+          <div class="ic" id="ic2"></div>
+          <div class="txt"><div class="app">Happy Silent Roommate · now · expanded</div><div class="title" id="nTitle2">Listening</div><div class="body" id="nBody2">No buzz yet</div></div>
+        </div>
+        <div class="big" id="nBig"></div>
+        <div class="act">Stop</div>
+      </div>
+      <div class="small">The small round icon is the app's notification icon, which Android shows in every
+        notification. Today it is level bars; here it is the elephant from the app icon, in one colour as Android
+        requires. The picture is only there while the elephant is shown. In the app it would be one fixed picture
+        per mood (no animation); here it copies the scene.</div>
+    </div>
+    <div class="box">
+      <h3>What it does now</h3>
+      <div class="readout" id="readout"></div>
+      <table>
+        <tr><th>When</th><th>Elephant and mouse</th></tr>
+        <tr data-mood="sleep"><td>Quiet, urgency 0</td><td>Elephant sleeps, z z z. Mouse tiptoes around, sniffs, pops in and out of its hole</td></tr>
+        <tr data-mood="drowsy"><td>Getting close to the limit</td><td>Mouse hums (small grey notes), from the calm-down line on it hops. Elephant's ears open and turn to it, it peeks now and then</td></tr>
+        <tr data-mood="shush"><td>Gentle buzz (1st, 2nd)</td><td>Elephant stands up, trunk to its mouth: "Shhh!". Mouse freezes, ears down</td></tr>
+        <tr data-mood="trumpet"><td>Medium buzz (3rd, 4th)</td><td>Elephant trumpets in protest, ears wide. Mouse startles, notes go "poof", paw over its mouth</td></tr>
+        <tr data-mood="stampede"><td>Strong buzz (5th on), while still too loud</td><td>Elephant stamps, ears wide, dust. Mouse bounces with the ground</td></tr>
+        <tr data-mood="upset"><td>Between buzzes, still too loud</td><td>Elephant stands, ears wide, trunk higher the higher the urgency. Mouse hops and sings, coral notes</td></tr>
+        <tr data-mood="calming"><td>Quieter, urgency fading</td><td>Trunk sinks right away and sniffs, then the elephant lies down slowly, blinking. Mouse tiptoes again</td></tr>
+        <tr data-mood="dozing"><td>Urgency just reached 0</td><td>Elephant blinks slower and slower, eyes close</td></tr>
+        <tr data-mood="off"><td>Not listening</td><td>Elephant sleeps, mouse tiptoes</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- the elephant from the monochrome app icon (res/drawable/ic_launcher_monochrome.xml) -->
+<template id="icon"><svg viewBox="14 14 80 80"><g fill="#1B1E2B" stroke="#1B1E2B">
+  <g transform="translate(98.7,9.6) scale(-0.85,0.85)">
+    <path stroke="none" fill-rule="evenodd" d="M32.5,64 a15.5,15.5 0 1,0 31.0,0 a15.5,15.5 0 1,0 -31.0,0 z M50.8,61 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0 z"/>
+    <path fill="none" stroke-width="7.5" stroke-linecap="round" d="M58,71 q15,-2 15,-18 q0,-15 -12,-17"/>
+    <path stroke="none" d="M56,36 a3,5 0 1,0 6,0 a3,5 0 1,0 -6,0 z"/>
+    <path stroke="none" d="M42,51 q-14,-2 -16,12 q-1,13 12,17 q5,1 7,-4 q-3,-6 -3,-12 q0,-7 3,-11 z"/>
+  </g>
+  <g transform="translate(0,3)" fill="none" stroke-linecap="round">
+    <path stroke-width="3" d="M53.66,33.18 a6,6 0 0,1 0,8.64 M57.83,28.86 a12,12 0 0,1 0,17.28 M61.99,24.54 a18,18 0 0,1 0,25.92"/>
+    <path stroke-width="3.6" d="M57.90,33.90 l7.20,7.20 M65.10,33.90 l-7.20,7.20"/>
+  </g>
+</g></svg></template>
+
+<script>
+// ---------- copy of the app's AlertPolicy (alerts/AlertPolicy.kt) ----------
+const SPEED_UP = 0.7, CALM_STEP = 10000, MAX_STAGE = 10;
+const S = { limit: -35, margin: 5, windowS: 3, first: 10000, fastest: 2000 };
+const gap = (stage) => Math.max(Math.min(S.fastest, S.first), Math.round(S.first * Math.pow(SPEED_UP, Math.max(0, stage))));
+const strengthFor = (stage) => stage < 2 ? 'gentle' : stage < 4 ? 'medium' : 'strong';
+class Policy {
+  constructor() { this.clear(); }
+  clear() { this.inLoud = false; this.last = null; this.quietSince = null; this.stage = 0; }
+  update(level, now) {
+    const fastest = Math.min(S.fastest, S.first);
+    if (level < S.limit - S.margin && this.inLoud) { this.inLoud = false; this.quietSince = now; }
+    if (level <= S.limit) return null;
+    const since = this.last == null ? Infinity : now - this.last;
+    if (!this.inLoud) {
+      if (since < fastest) return null;
+      if (this.quietSince != null) this.stage = Math.max(0, this.stage - Math.floor((now - this.quietSince) / CALM_STEP));
+      this.quietSince = null; this.inLoud = true;
+    } else if (since < gap(this.stage - 1)) return null;
+    this.last = now;
+    const s = strengthFor(this.stage);
+    this.stage = Math.min(this.stage + 1, MAX_STAGE);
+    return s;
+  }
+  /** Urgency right now, with the fading while quiet applied. */
+  effective(now) {
+    if (this.inLoud || this.quietSince == null) return this.stage;
+    return Math.max(0, this.stage - Math.floor((now - this.quietSince) / CALM_STEP));
+  }
+  /** The same, but fading smoothly instead of in steps: for soft animations only. */
+  smooth(now) {
+    if (this.inLoud || this.quietSince == null) return this.stage;
+    return Math.max(0, this.stage - (now - this.quietSince) / CALM_STEP);
+  }
+}
+
+// ---------- simulation: one power value per 100 ms, like the app ----------
+const $ = (id) => document.getElementById(id);
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const policy = new Policy();
+const powers = [];
+let simMs = 0, speed = 3, buzzCount = 0, lastBuzzAt = null, listening = true;
+let action = null;          // the move after a buzz: {kind, startMs}
+let level = -90;
+let lastUrgentMs = -1e9;    // last time the urgency was above 0, for dozing off
+const voice = $('voice');
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+
+function step() {
+  simMs += 100;
+  if (!listening) return;
+  const dB = +voice.value + gauss() * 2.5 - (Math.random() < 0.15 ? 12 : 0);   // syllables and pauses
+  powers.push(Math.pow(10, dB / 10));
+  if (powers.length > 300) powers.shift();
+  const n = Math.min(powers.length, S.windowS * 10);
+  level = 10 * Math.log10(powers.slice(-n).reduce((a, b) => a + b, 0) / n);
+  const strength = policy.update(level, simMs);
+  if (strength) onBuzz(strength);
+  if (policy.smooth(simMs) > 0) lastUrgentMs = simMs;
+}
+
+function onBuzz(strength) {
+  buzzCount++; lastBuzzAt = new Date();
+  action = { kind: { gentle: 'shush', medium: 'trumpet', strong: 'stampede' }[strength], startMs: simMs, seen: false };
+  const f = $('flash');
+  f.style.transition = 'none'; f.style.opacity = { gentle: .3, medium: .45, strong: .6 }[strength];
+  requestAnimationFrame(() => { f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; });
+}
+
+/** The mood between moves. */
+function baseMood() {
+  if (!listening) return 'off';
+  const loud = level > S.limit || policy.inLoud;
+  if (loud && policy.stage > 0) return 'upset';
+  if (policy.smooth(simMs) > 0) return 'calming';
+  if (level > S.limit - S.margin) return 'drowsy';
+  if (simMs - lastUrgentMs < 6000) return 'dozing';
+  return 'sleep';
+}
+function currentMood() {
+  if (action && listening) {
+    const age = simMs - action.startMs;
+    const len = { shush: 3000, trumpet: 2200, stampede: 3500 }[action.kind];
+    if (age < len || (action.kind === 'stampede' && level > S.limit)) return action.kind;
+  }
+  action = null;
+  return baseMood();
+}
+
+const q = new URLSearchParams(location.search);
+// For screenshots: 09-elephant.html?pose=trumpet&voice=-30
+const FORCED = q.get('pose');
+if (q.get('voice')) voice.value = q.get('voice');
+
+// ---------- story ----------
+const STORY = [[8, -62], [12, -45], [18, -38], [48, -28], [55, -42], [140, -62]]; // [until s, voice dB]
+let storyOn = false, storyStart = 0;
+function storyVoice() {
+  const seg = STORY.find(s => (simMs - storyStart) / 1000 < s[0]);
+  if (!seg) { setStory(false); return; }
+  voice.value = seg[1];
+}
+function setStory(on) {
+  storyOn = on; storyStart = simMs;
+  $('story').textContent = on ? '■ Stop the story' : '▶ Play the story';
+}
+
+// ---------- the elephant ----------
+const SVGNS = 'http://www.w3.org/2000/svg';
+const X = 135;               // a little left of the middle, so the mouse has room
+const HEAD_X = X + 32;
+const P = { lie: 1, trunkUp: 0, shush: 0, earAmp: 0, spread: 0, turn: 0, anger: 0, headTilt: 0, stomp: 0, bubble: 0, eye: 0 };
+let calmFrom = 0;            // urgency when calming down started: the trunk sinks from there on
+
+/** Pose targets per mood; uc is the smoothly fading urgency, st the urgency stage. */
+function poseFor(mood, uc, st) {
+  switch (mood) {
+    case 'sleep': case 'off': case 'dozing': case 'drowsy': return { lie: 1, earAmp: 0 };
+    case 'calming': {               // the alert order backwards, without jumps; the trunk sinks right away
+      const trunk = clamp01((uc - 3) / Math.max(.5, calmFrom - 3));
+      return { trunkUp: trunk, headTilt: -10 * trunk, lie: clamp01((3 - uc) / 1.5),
+               earAmp: 2 + 8 * clamp01(uc / 6), anger: clamp01((uc - 4) / 4) };
+    }
+    case 'upset': return { trunkUp: st >= 5 ? 1 : st >= 3 ? .45 : 0, headTilt: st >= 5 ? -10 : 0,
+      earAmp: 8, anger: clamp01((st - 2) / 5) };
+    case 'shush': return { shush: 1, earAmp: 4, bubble: 1 };
+    case 'trumpet': return { trunkUp: 1, headTilt: -16, earAmp: 14, anger: .7 };
+    case 'stampede': return { trunkUp: 1, headTilt: -12, earAmp: 18, anger: 1, stomp: 1 };
+  }
+  return {};
+}
+const ease = (cur, target, k) => cur + (target - cur) * k;
+const lerp = (a, b, t) => a + (b - a) * t;
+for (let i = 0; i < 18; i++) {
+  const c = document.createElementNS(SVGNS, 'circle');
+  c.setAttribute('cx', 45 + Math.random() * 230); c.setAttribute('cy', 24 + Math.random() * 95);
+  c.setAttribute('r', Math.random() * 1.1 + .4); c.setAttribute('fill', '#C9CEE6');
+  c.dataset.ph = Math.random() * 6; $('stars').appendChild(c);
+}
+const dust = [], zs = [];
+let nextBlink = 2, blinkUntil = 0, lastStompSign = 0, quake = 0, landed = false, prevMood = '';
+
+const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+const TRUNK_DOWN = [54, -64, 12, 6, 10, 26, -1, 10, 7, 12];   // hangs, tip curled
+const TRUNK_HIGH = [54, -70, 10, -10, 9, -26, 0, -7, 8, -7];  // high in the air, tip turned out
+const TRUNK_HUSH = [54, -64, 9, -2, 8, -18, 0, -6, -5, -8];   // up in front of the mouth: "Shhh!"
+const tipAngle = (v) => Math.atan2(v[5] + v[9], v[4] + v[8]);
+const SWING = tipAngle(TRUNK_HIGH) - tipAngle(TRUNK_DOWN);
+// the high trunk turned back down: blending towards it changes only the curl, the swing comes from rotating
+const HIGH_AS_DOWN = (() => { const v = TRUNK_HIGH.slice();
+  for (let i = 2; i < 10; i += 2) [v[i], v[i + 1]] = rot(v[i], v[i + 1], -SWING); return v; })();
+function trunkPath(up, shush, sniff) {
+  const v = TRUNK_DOWN.map((d, i) => lerp(d, HIGH_AS_DOWN[i], up));
+  v[1] = lerp(TRUNK_DOWN[1], TRUNK_HIGH[1], up);
+  for (let i = 2; i < 10; i += 2) [v[i], v[i + 1]] = rot(v[i], v[i + 1], SWING * up);   // swings around its base
+  for (let i = 0; i < 10; i++) v[i] = lerp(v[i], TRUNK_HUSH[i], shush);
+  v[6] += sniff; v[8] += sniff * 1.6; v[9] += Math.abs(sniff) * .4;   // the tip sniffs for sounds
+  return { d: `M${v[0]},${v[1]} q${v[2]},${v[3]} ${v[4]},${v[5]} q${v[6]},${v[7]} ${v[8]},${v[9]}`,
+           tip: [v[0] + v[4] + v[8], v[1] + v[5] + v[9]] };
+}
+
+/** How open the eyes are: awake ones blink, dozing ones close, drowsy ones peek. */
+function eyeTarget(mood, t) {
+  if (mood === 'sleep' || mood === 'off') return 0;
+  if (mood === 'drowsy') return (t % 4.5) < .7 ? 1 : 0;
+  if (mood === 'dozing') {
+    const s = Math.min(1, (simMs - lastUrgentMs) / 6000);
+    return ((t % 1.6) / 1.6) < .15 + .85 * s ? 0 : 1;
+  }
+  if (t > nextBlink) { blinkUntil = t + .14; nextBlink = t + 2.5 + Math.random() * 3; }
+  return t < blinkUntil ? 0 : 1;
+}
+
+// ---------- the mouse: you ----------
+const HOLE = 246, LEFT = 62, RIGHT = 232, GROUND = 156;
+const M = { x: 215, face: -1, target: 120, pauseUntil: 0, inHole: 0, holeUntil: 0, sink: 0,
+            h: 0, v: 0, paw: 0, freeze: 0, step: 0, nextNote: 0 };
+const notes = [];
+const G = 320;               // gravity for hops, scene units per s²
+
+function mouseZone() {
+  if (!listening) return 'quiet';
+  if (level > S.limit - S.margin) return 'loud';      // hops already before the elephant reacts at the limit
+  if (level > S.limit - 14) return 'near';
+  return 'quiet';
+}
+function hop(height) { if (M.h <= 0.01 && (M.ground || 0) > .15) {   // lands on all fours, a short pause, then the next hop
+  M.v = Math.sqrt(2 * G * height); M.hopH = height; } }
+
+function updateMouse(mood, t, sec) {
+  const zone = mouseZone();
+  const calmElephant = ['sleep', 'off', 'drowsy', 'dozing'].includes(mood);
+  const startled = mood === 'trumpet' || mood === 'stampede';
+  // reactions to the elephant
+  if (action && !action.seen) {
+    action.seen = true;
+    if (action.kind === 'trumpet' || action.kind === 'stampede') {
+      M.h = Math.max(M.h, .01); M.v = Math.sqrt(2 * G * 14); M.hopH = 14;           // startled hop
+      notes.forEach(n => n.poof = t);                                   // the notes go "poof"
+    }
+    if (action.kind === 'shush') notes.forEach(n => n.poof = t);
+  }
+  M.freeze = mood === 'shush' ? 1 : 0;
+  M.paw = ease(M.paw, startled ? 1 : 0, 1 - Math.exp(-sec / .2));
+
+  // out of the hole as soon as it makes noise
+  if (M.inHole && zone !== 'quiet') M.inHole = 0;
+  if (M.inHole && t > M.holeUntil) { M.inHole = 0; M.target = LEFT + Math.random() * (RIGHT - LEFT); }
+  if (M.inHole) {           // rises upright, a short moment on the edge, then drops in like falling
+    if (M.sink < .3) M.sink = Math.min(.3, M.sink + sec * 1.5);
+    else if ((M.edge = (M.edge || 0) + sec) > .15) { M.fallV = (M.fallV || 0) + sec * 10; M.sink = Math.min(1, M.sink + M.fallV * sec); }
+  } else {                  // climbs back out calmly
+    M.edge = 0; M.fallV = 0;
+    M.sink = ease(M.sink, 0, 1 - Math.exp(-sec / .35));
+  }
+
+  let moving = false;
+  const loud = zone === 'loud', over = level > S.limit;
+  if (!M.freeze && !M.inHole && M.sink < .2) {
+    const speedX = loud ? 30 : zone === 'near' ? 26 : 18;
+    if (loud || t > M.pauseUntil) {
+      const d = M.target - M.x;
+      if (Math.abs(d) < 1) {
+        if (M.target === HOLE) { M.inHole = 1; M.holeUntil = t + 2 + Math.random() * 3; }
+        if (!loud) M.pauseUntil = t + 1 + Math.random() * 2;          // stops to sniff
+        // walks over to the other side of the scene, or sometimes into its hole
+        M.target = zone === 'quiet' && calmElephant && Math.random() < .25 ? HOLE
+          : M.x > (LEFT + RIGHT) / 2 ? LEFT + Math.random() * 25 : RIGHT - Math.random() * 35;
+      } else if (!loud || M.h > .3) {                                  // loud: moves only in the air, hop by hop
+        M.x += Math.sign(d) * Math.min(Math.abs(d), speedX * sec);
+        M.face = d < 0 ? -1 : 1; moving = true;
+        M.step += sec * (zone === 'near' ? 9 : 6);
+      }
+    }
+  }
+  // from the calm-down line on it hops; the louder, the higher
+  if (loud && !M.freeze) hop(3 + clamp01((level - (S.limit - S.margin)) / 15) * 9 * (1 - M.paw * .5));
+  if (landed && mood === 'stampede') hop(4);                           // bounces with the stamping
+  M.v -= G * sec; M.h = Math.max(0, M.h + M.v * sec); if (M.h === 0) M.v = 0;
+  M.ground = M.h === 0 ? (M.ground || 0) + sec : 0;
+
+  // notes: hums when close, sings above the limit; they drift to the elephant's ear
+  const humming = zone === 'near' || zone === 'loud';
+  if (humming && !M.freeze && M.sink < .3 && t > M.nextNote) {
+    const x = clamp01((level - S.limit) / 10);                        // coral notes only above the limit
+    notes.push({ x0: M.x + M.face * 12, y0: GROUND - M.h - 16, born: t, life: 2.4, poof: 0,
+                 size: (over ? 9 + x * 5 : loud ? 7.5 : 6 + Math.random() * 2) * (1 - M.paw * .4),
+                 color: over ? '#FF8A7A' : '#A3AACB', glyph: Math.random() < .5 ? '♪' : '♫' });
+    M.nextNote = t + (over ? .7 - x * .35 : loud ? 1.1 : 1.6) * (1 + M.paw);
+  }
+
+  // draw the mouse
+  const tiptoe = zone === 'quiet' && moving ? 1.6 : 0;
+  const stepBob = moving ? Math.abs(Math.sin(M.step * Math.PI)) * (zone === 'near' ? 1 : .6) : 0;
+  const sway = zone === 'near' && !moving ? Math.sin(t * 4) * 6 : 0;
+  const sniffing = !moving && !humming && !M.inHole ? Math.sin(t * 18) * .6 : 0;
+  const upright = clamp01(M.sink / .3) * 40;                          // in and out of the hole upright, head up
+  const drop = clamp01((M.sink - .3) / .7) * 38;                      // deep enough that the ears go in too
+  const y = GROUND - M.h - tiptoe - stepBob + drop;
+  // only high jumps are upright: it rears up in the air the higher the jump goes, and lands on all fours
+  const highJump = M.h > 0 ? clamp01(((M.hopH || 0) - 6) / 4) : 0;
+  M.rear = ease(M.rear || 0, highJump * clamp01(M.h / 3), 1 - Math.exp(-sec / .035));
+  const rear = M.rear;
+  $('mouse').setAttribute('transform', `translate(${M.x},${y}) scale(${-M.face * 1.15},1.15) rotate(${sway + Math.max(rear * 32, upright)},5,0)`);
+  if (M.sink > .01) $('mclip').setAttribute('clip-path', 'url(#holeClip)'); else $('mclip').removeAttribute('clip-path');
+  $('mshadow').setAttribute('cx', M.x); $('mshadow').setAttribute('rx', 9 * (1 - M.sink) / (1 + M.h * .06));
+  $('mf1').setAttribute('x', -6 - rear * 2.5);
+  $('mf1').setAttribute('y', -2 - rear * 3 + (moving ? Math.sin(M.step * Math.PI) * 1.2 : 0) + (tiptoe ? .8 : 0));
+  $('mf2').setAttribute('y', -2 - (moving ? Math.sin(M.step * Math.PI) * 1.2 : 0) + (tiptoe ? .8 : 0));
+  $('mhead').setAttribute('transform', `translate(${sniffing},0)`);
+  $('mnose').setAttribute('r', 1.3 + Math.abs(sniffing) * .5);
+  $('mear').setAttribute('transform', `rotate(${M.freeze ? 28 : 0},-6,-11)`);
+  $('mtail').setAttribute('transform', `rotate(${Math.sin(t * 2.5) * 10},8,-5)`);
+  $('mpaw').setAttribute('opacity', M.paw);
+
+  const earX = X + 18, earY = 150 + (-76 + P.lie * 22) * .9;
+  const ng = $('notes'); ng.innerHTML = '';
+  for (let i = notes.length - 1; i >= 0; i--) {
+    const n = notes[i];
+    let p = (t - n.born) / n.life;
+    const poofAge = n.poof ? (t - n.poof) / .35 : 0;
+    if (p >= 1 || poofAge >= 1) { notes.splice(i, 1); continue; }
+    const nx = lerp(n.x0, earX, p), ny = lerp(n.y0, earY, p) - Math.sin(Math.PI * p) * 22;
+    const op = Math.min(1, p / .12) * (p > .9 ? (1 - p) / .1 : 1) * (1 - poofAge);
+    const txt = document.createElementNS(SVGNS, 'text');
+    txt.setAttribute('x', nx); txt.setAttribute('y', ny);
+    txt.setAttribute('font-size', n.size * (1 + poofAge * .8));
+    txt.setAttribute('fill', n.color); txt.setAttribute('opacity', op);
+    txt.setAttribute('text-anchor', 'middle');
+    txt.textContent = n.glyph; ng.appendChild(txt);
+  }
+}
+
+let lastReal = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(100, now - lastReal); lastReal = now;
+  acc += dt * speed;
+  while (acc >= 100) { acc -= 100; if (storyOn) storyVoice(); step(); }
+  const mood = FORCED || currentMood();
+  const t = now / 1000, sec = dt / 1000, sf = Math.max(1, speed / 2);
+  const uc = policy.smooth(simMs), st = policy.stage;
+  if (mood === 'calming' && prevMood !== 'calming') calmFrom = Math.max(uc, 3.5);
+  prevMood = mood;
+
+  const T = Object.assign({ lie: 0, trunkUp: 0, shush: 0, earAmp: 4, anger: 0, headTilt: 0, stomp: 0, bubble: 0 }, poseFor(mood, uc, st));
+  // ears: open wider the closer the level gets to the limit, and turn towards the mouse
+  T.spread = listening ? Math.max(clamp01((level - (S.limit - 12)) / 12), T.anger) : 0;
+  if (FORCED && ['trumpet', 'stampede', 'upset'].includes(mood)) T.spread = 1;
+  const attention = mood === 'sleep' || mood === 'off' ? 0 : Math.max(T.spread, .5);
+  T.turn = Math.max(-1, Math.min(1, (M.x - HEAD_X) / 50)) * attention;
+  const rate = (tau) => FORCED ? 1 : 1 - Math.exp(-sec * sf / tau);
+  P.lie = ease(P.lie, T.lie, rate(T.lie > P.lie ? 1.6 : .35));                       // lies down gently
+  P.trunkUp = ease(P.trunkUp, T.trunkUp, rate(T.trunkUp > P.trunkUp ? .06 : .8));     // snaps up
+  P.shush = ease(P.shush, T.shush, rate(T.shush > P.shush ? .15 : .5));
+  for (const key of ['earAmp', 'spread', 'turn', 'anger', 'headTilt', 'stomp', 'bubble']) P[key] = ease(P[key], T[key], rate(.3));
+  P.eye = ease(P.eye, eyeTarget(mood, t), FORCED ? 1 : .55);
+
+  // stamping: one back leg and the diagonal front leg together, then the other pair
+  const ph = Math.sin(t * 2 * Math.PI * 2.2);
+  const liftA = Math.max(0, ph) * 13 * P.stomp, liftB = Math.max(0, -ph) * 13 * P.stomp;
+  const sign = Math.sign(ph);
+  landed = false;
+  if (P.stomp > .5 && sign !== lastStompSign && lastStompSign !== 0) {
+    const feet = (lastStompSign > 0 ? [-33, 26] : [-23, 19]).map(f => f * .9);
+    feet.forEach(fx => dust.push({ x: X + fx, y: 149, r: 3, a: .6, vx: (Math.random() - .5) * .03 }));
+    quake = 2.5; landed = true;
+  }
+  lastStompSign = sign;
+  quake *= Math.pow(0.02, sec);
+  $('world').setAttribute('transform', `translate(${(Math.random() - .5) * quake},${(Math.random() - .5) * quake})`);
+
+  const asleep = mood === 'sleep' || mood === 'off';
+  const breathe = 1 + Math.sin(t * (asleep ? 1.6 : 3)) * .025;
+  const lieY = P.lie * 22;
+  const bob = -(liftA + liftB) * .25;
+  $('el').setAttribute('transform', `translate(${X},${150 + bob}) scale(.9)`);
+  $('shadow').setAttribute('rx', 49 - P.lie * 4);
+  $('body').setAttribute('ry', 30 * breathe * (1 - P.lie * .08) * (1 + P.anger * .03));
+  $('body').setAttribute('cy', -52 + lieY);
+  $('tail').setAttribute('transform', `translate(0,${lieY}) rotate(${Math.sin(t * (2 + P.stomp * 8)) * 12},-48,-58)`);
+  const legH = lerp(46, 14, P.lie);
+  [['ln1', liftA], ['ln2', liftB], ['lf1', liftB], ['lf2', liftA]].forEach(([id, lift]) => {
+    const r = $(id); r.setAttribute('y', -legH - lift); r.setAttribute('height', legH);
+  });
+  const nod = asleep ? 6 + Math.sin(t * 1.6) * 1.5 : 0;
+  const headShake = (mood === 'trumpet' ? Math.sin(t * 60) * 1.5 : 0) + P.stomp * ph * 3;
+  $('headG').setAttribute('transform', `translate(0,${lieY}) rotate(${P.headTilt + nod + headShake},30,-60)`);
+  const sniff = ['calming', 'upset'].includes(mood) ? Math.sin(t * 5) * 3 * clamp01(P.trunkUp * 1.5) : 0;
+  const tr = trunkPath(P.trunkUp, P.shush, sniff);
+  $('trunk').setAttribute('d', tr.d);
+  const twitch = mood === 'drowsy' && (t % 2.4) < .25 ? 12 : 0;
+  // ears: flap, open wide (backwards, so the face stays free) and turn a little towards the mouse
+  $('ear').setAttribute('transform',
+    `rotate(${Math.sin(t * 9) * P.earAmp - twitch + P.spread * 16 - P.turn * 9},24,-82) translate(24,-82) scale(${1 + P.spread * .22}) translate(-24,82)`);
+  $('eyeOpen').setAttribute('ry', 3 * P.eye);
+  $('eyeOpen').style.opacity = P.eye > .2 ? 1 : 0;
+  $('eyeShut').style.opacity = P.eye > .2 ? 0 : 1;
+  $('bubble').setAttribute('opacity', P.bubble);
+  $('bubble').setAttribute('transform', `translate(0,${(1 - P.bubble) * 6})`);
+
+  // the silent trumpet: coral sound arcs at the trunk tip
+  const snd = $('sound'); snd.innerHTML = '';
+  if (mood === 'trumpet' || mood === 'stampede') {
+    const [tx, ty] = tr.tip;
+    for (let i = 0; i < 3; i++) {
+      const r = 6 + i * 7 + (t * 24 % 7);
+      const p = document.createElementNS(SVGNS, 'path');
+      p.setAttribute('d', `M${tx + r * .7},${ty - r * .7} A${r},${r} 0 0 1 ${tx + r * .7},${ty + r * .7}`);
+      p.setAttribute('transform', `rotate(-60,${tx},${ty})`);
+      p.style.opacity = 1 - i * .28; snd.appendChild(p);
+    }
+  }
+
+  updateMouse(mood, t, sec * sf);
+
+  const dg = $('dust'); dg.innerHTML = '';
+  for (let i = dust.length - 1; i >= 0; i--) {
+    const d = dust[i]; d.r += dt * .018; d.a -= dt * .0011; d.y -= dt * .004; d.x += d.vx * dt;
+    if (d.a <= 0) { dust.splice(i, 1); continue; }
+    const c = document.createElementNS(SVGNS, 'circle');
+    c.setAttribute('cx', d.x); c.setAttribute('cy', d.y); c.setAttribute('r', d.r);
+    c.setAttribute('fill', '#A3AACB'); c.setAttribute('opacity', d.a); dg.appendChild(c);
+  }
+
+  if (asleep && (zs.length === 0 || t - zs[zs.length - 1].born > 1.4)) zs.push({ born: t });
+  const zg = $('zzz'); zg.innerHTML = '';
+  for (let i = zs.length - 1; i >= 0; i--) {
+    const life = t - zs[i].born;
+    if (life > 4) { zs.splice(i, 1); continue; }
+    const txt = document.createElementNS(SVGNS, 'text');
+    txt.setAttribute('x', X + 30 + life * 6 + Math.sin(life * 3) * 4);
+    txt.setAttribute('y', 150 - 62 - life * 13);
+    txt.setAttribute('font-size', 9 + life * 3);
+    txt.setAttribute('opacity', Math.max(0, 1 - life / 4) * (asleep ? 1 : .3));
+    txt.textContent = 'z'; zg.appendChild(txt);
+  }
+  const calm = ['sleep', 'off', 'drowsy', 'dozing'].includes(mood);
+  [...$('stars').children].forEach(c => c.setAttribute('opacity', (calm ? .8 : .25) * (.6 + .4 * Math.sin(t * 2 + +c.dataset.ph))));
+
+  drawPlot();
+  updateText(mood, uc);
+  if (now - lastNotif > 500) { lastNotif = now; updateNotification(mood); }
+  requestAnimationFrame(frame);
+}
+
+// ---------- plot, like ScopeView ----------
+const cv = $('plot'), cx = cv.getContext('2d');
+function drawPlot() {
+  const W = cv.width, H = cv.height, L = 50, top = 10, bot = H - 20;
+  const y = (db) => top + (bot - top) * (1 - (Math.max(-80, Math.min(-10, db)) + 80) / 70);
+  cx.clearRect(0, 0, W, H);
+  cx.font = '20px system-ui'; cx.fillStyle = '#7E88AA';
+  for (let db = -70; db <= -20; db += 10) {
+    cx.strokeStyle = '#222A48'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(L, y(db)); cx.lineTo(W, y(db)); cx.stroke();
+    cx.fillText(db, 4, y(db) + 6);
+  }
+  const x = (i) => L + (W - L) * i / 299;
+  cx.fillStyle = 'rgba(245,180,84,.12)'; cx.fillRect(x(300 - S.windowS * 10), top, W - x(300 - S.windowS * 10), bot - top);
+  const off = 300 - powers.length;
+  cx.strokeStyle = '#4A5378'; cx.lineWidth = 1.5; cx.beginPath();
+  powers.forEach((p, i) => { const v = y(10 * Math.log10(p)); i ? cx.lineTo(x(i + off), v) : cx.moveTo(x(i + off), v); });
+  cx.stroke();
+  cx.lineWidth = 5; let prev = null;
+  for (let i = 0; i < powers.length; i++) {
+    const n = Math.min(i + 1, S.windowS * 10);
+    let s = 0; for (let j = i - n + 1; j <= i; j++) s += powers[j];
+    const db = 10 * Math.log10(s / n), pt = [x(i + off), y(db)];
+    if (prev) { cx.strokeStyle = db > S.limit ? '#FF8A7A' : '#5DD6B5'; cx.beginPath(); cx.moveTo(...prev); cx.lineTo(...pt); cx.stroke(); }
+    prev = pt;
+  }
+  cx.setLineDash([12, 9]); cx.strokeStyle = '#F5B454'; cx.lineWidth = 3;
+  cx.beginPath(); cx.moveTo(L, y(S.limit)); cx.lineTo(W, y(S.limit)); cx.stroke();
+  cx.setLineDash([2, 7]); cx.lineWidth = 2;
+  cx.beginPath(); cx.moveTo(L, y(S.limit - S.margin)); cx.lineTo(W, y(S.limit - S.margin)); cx.stroke();
+  cx.setLineDash([]);
+}
+
+// ---------- texts and notification ----------
+function moodText(mood, uc) {
+  if (mood === 'calming') return uc >= 3 ? 'calming down, trunk sinking' : 'lying down again, awake';
+  return { sleep: 'sleeping', off: 'sleeping (not listening)', dozing: 'dozing off', drowsy: 'dozing, ears opening',
+    upset: 'standing, disturbed', shush: '"Shhh!"', trumpet: 'trumpeting in protest (silently)', stampede: 'stamping' }[mood];
+}
+const MOUSE_TEXT = { quiet: 'tiptoeing', near: 'humming', loud: 'hopping and singing' };
+function updateText(mood, uc) {
+  $('num').textContent = powers.length && listening ? Math.round(level) : '–';
+  $('num').style.color = !listening || !powers.length ? 'var(--muted)' : level > S.limit ? 'var(--coral)' : 'var(--teal)';
+  $('buzztext').textContent = buzzText();
+  $('reset').classList.toggle('hidden', !buzzCount);
+  $('voiceVal').textContent = voice.value.replace('-', '−');
+  $('readout').innerHTML = `Averaged level <b>${Math.round(level)}</b> · urgency <b>${policy.effective(simMs)}</b> of 10<br>` +
+    `Elephant: <b>${moodText(mood, uc)}</b> · mouse: <b>${M.inHole ? 'in its hole' : MOUSE_TEXT[mouseZone()]}</b>`;
+  document.querySelectorAll('tr[data-mood]').forEach(r => r.classList.toggle('now', r.dataset.mood === mood));
+}
+const buzzText = () => buzzCount ? `${buzzCount} ${buzzCount === 1 ? 'buzz' : 'buzzes'} · last ${lastBuzzAt.toTimeString().slice(0, 5)}` : 'No buzz yet';
+let lastNotif = -1e9;
+function updateNotification(mood) {
+  const tooLoud = listening && level > S.limit;
+  const title = !listening ? 'Not listening' : tooLoud ? 'Too loud – please speak quieter' : 'Listening';
+  ['nTitle', 'nTitle2'].forEach(id => $(id).textContent = title);
+  ['nBody', 'nBody2'].forEach(id => $(id).textContent = buzzText());
+  ['notif', 'notifBig'].forEach(id => $(id).classList.toggle('coral', tooLoud));
+  const show = $('showEl').checked;
+  $('nThumb').classList.toggle('hidden', !show);
+  $('nBig').classList.toggle('hidden', !show);
+  if (!show) return;
+  for (const [id, vb] of [['nThumb', '78 50 175 112'], ['nBig', '0 40 330 118']]) {
+    const copy = $('sceneSvg').cloneNode(true);
+    copy.removeAttribute('id'); copy.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    copy.setAttribute('viewBox', vb); copy.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    $(id).replaceChildren(copy);
+  }
+}
+['ic1', 'ic2'].forEach(id => $(id).replaceChildren($('icon').content.cloneNode(true)));
+
+// ---------- controls ----------
+$('story').onclick = () => setStory(!storyOn);
+voice.oninput = () => { if (storyOn) setStory(false); };
+document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+  speed = +b.dataset.speed; document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+});
+function layout() {
+  const elTop = $('elTop').checked, num = $('numcard');
+  $('scene').classList.toggle('hidden', !$('showEl').checked);
+  $('plot').classList.toggle('hidden', !$('showPlot').checked);
+  // the number sits in the middle: one view above it, the other below
+  if (elTop) { num.before($('scene')); num.after($('plot')); }
+  else { num.before($('plot')); num.after($('scene')); }
+}
+['showEl', 'showPlot', 'elTop'].forEach(id => $(id).onchange = layout);
+$('reset').onclick = () => { buzzCount = 0; };
+$('listen').onclick = () => {
+  listening = !listening;
+  if (listening) { policy.clear(); powers.length = 0; buzzCount = 0; action = null; lastUrgentMs = -1e9; }
+  $('listen').className = 'listen ' + (listening ? 'on' : 'off');
+  $('listenAction').textContent = listening ? 'Stop listening' : 'Start listening';
+  $('listenStatus').textContent = listening ? 'Listening' : 'Not listening';
+};
+
+// Autoplay: 09-elephant.html?story=1&speed=6
+if (q.get('speed')) document.querySelector(`[data-speed="${q.get('speed')}"]`)?.click();
+if (q.get('story')) setStory(true);
+layout();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

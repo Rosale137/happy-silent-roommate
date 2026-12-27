@@ -58,6 +58,11 @@ data class MonitorState(
     /** Wall-clock time of the last buzz. */
     val lastAlertAt: Long? = null,
     val lastAlertStrength: AlertStrength? = null,
+    /** Urgency stage of the alerts, see [AlertPolicy]: for the elephant. */
+    val urgencyStage: Int = 0,
+    val loudStretch: Boolean = false,
+    /** [SystemClock.elapsedRealtime] when the last loud stretch ended, while calming down. */
+    val quietSinceMs: Long? = null,
 )
 
 /**
@@ -179,7 +184,13 @@ object MonitorEngine {
             nowMs = nowMs,
         )
         _state.update {
-            val base = it.copy(powers = powers, aboveLimit = level > s.limitDb)
+            val base = it.copy(
+                powers = powers,
+                aboveLimit = level > s.limitDb,
+                urgencyStage = policy.stage,
+                loudStretch = policy.loud,
+                quietSinceMs = policy.quietSince,
+            )
             if (strength == null) {
                 base
             } else {

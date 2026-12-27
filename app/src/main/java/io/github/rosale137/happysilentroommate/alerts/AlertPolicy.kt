@@ -32,6 +32,12 @@ class AlertPolicy {
     var stage = 0
         private set
 
+    /** Inside a loud stretch: too loud and not yet below `limit - hysteresis` again. */
+    val loud: Boolean get() = inLoudStretch
+
+    /** When the last loud stretch ended, while the urgency fades; null otherwise. */
+    val quietSince: Long? get() = quietSinceMs
+
     /** Start from calm, as if nothing happened yet: for a new listening session. */
     fun clear() {
         inLoudStretch = false
@@ -73,6 +79,14 @@ class AlertPolicy {
     }
 
     companion object {
+        /**
+         * The urgency at [nowMs] as a smooth number: [stage] fading continuously instead of one
+         * whole step per [CALM_DOWN_STEP_MS]. For animations only, the buzzing uses whole steps.
+         */
+        fun smoothUrgency(stage: Int, loud: Boolean, quietSinceMs: Long?, nowMs: Long): Double =
+            if (loud || quietSinceMs == null) stage.toDouble()
+            else max(0.0, stage - (nowMs - quietSinceMs).toDouble() / CALM_DOWN_STEP_MS)
+
         /** Each reminder gap is this fraction of the previous one. */
         const val SPEED_UP = 0.7
 

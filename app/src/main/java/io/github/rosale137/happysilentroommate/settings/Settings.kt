@@ -25,6 +25,17 @@ enum class AutoMode {
     Reminder,
 }
 
+/** What lights up coral along with a buzz. */
+enum class FlashMode {
+    /** The elephant's sky and the box with the number (default). */
+    Boxes,
+
+    /** A coral wash over the whole screen. */
+    WholeScreen,
+
+    Off,
+}
+
 /** Everything the user can adjust on the monitor screen. Raw dBFS, as shown on the scope. */
 data class Settings(
     val limitDb: Float = -35f,
@@ -40,6 +51,11 @@ data class Settings(
     val quietStartMin: Int = 21 * 60,
     val quietEndMin: Int = 23 * 60 + 30,
     val autoMode: AutoMode = AutoMode.Standby,
+    /** Main screen: the elephant scene and the plot, each above or below the number. */
+    val showElephant: Boolean = true,
+    val showPlot: Boolean = true,
+    val elephantOnTop: Boolean = true,
+    val flashMode: FlashMode = FlashMode.Boxes,
 ) {
     val quietWindow: QuietWindow get() = QuietWindow(quietStartMin, quietEndMin)
 
@@ -72,6 +88,10 @@ class SettingsStore(private val context: Context) {
                 quietStartMin = (p[QUIET_START] ?: defaults.quietStartMin).mod(MINUTES_PER_DAY),
                 quietEndMin = (p[QUIET_END] ?: defaults.quietEndMin).mod(MINUTES_PER_DAY),
                 autoMode = AutoMode.entries.firstOrNull { it.name == p[AUTO_MODE] } ?: defaults.autoMode,
+                showElephant = p[SHOW_ELEPHANT] ?: defaults.showElephant,
+                showPlot = p[SHOW_PLOT] ?: defaults.showPlot,
+                elephantOnTop = p[ELEPHANT_ON_TOP] ?: defaults.elephantOnTop,
+                flashMode = FlashMode.entries.firstOrNull { it.name == p[FLASH_MODE] } ?: defaults.flashMode,
             )
         }.first()
     }
@@ -87,6 +107,10 @@ class SettingsStore(private val context: Context) {
             p[QUIET_START] = settings.quietStartMin
             p[QUIET_END] = settings.quietEndMin
             p[AUTO_MODE] = settings.autoMode.name
+            p[SHOW_ELEPHANT] = settings.showElephant
+            p[SHOW_PLOT] = settings.showPlot
+            p[ELEPHANT_ON_TOP] = settings.elephantOnTop
+            p[FLASH_MODE] = settings.flashMode.name
         }
     }
 
@@ -100,5 +124,9 @@ class SettingsStore(private val context: Context) {
         val QUIET_START = intPreferencesKey("quiet_start_min")
         val QUIET_END = intPreferencesKey("quiet_end_min")
         val AUTO_MODE = stringPreferencesKey("auto_mode")
+        val SHOW_ELEPHANT = booleanPreferencesKey("show_elephant")
+        val SHOW_PLOT = booleanPreferencesKey("show_plot")
+        val ELEPHANT_ON_TOP = booleanPreferencesKey("elephant_on_top")
+        val FLASH_MODE = stringPreferencesKey("flash_mode")
     }
 }

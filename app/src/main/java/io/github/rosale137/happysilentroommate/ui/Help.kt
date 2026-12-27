@@ -80,6 +80,20 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "first buzz is gentle again."
         },
     ),
+    Elephant(
+        "The elephant",
+        "What do the elephant and the mouse show?",
+        {
+            "The mouse is you, quiet as a mouse. It tiptoes while it is quiet, hums when you get " +
+                "close to the noise limit, hops from the calm-down line on and sings when it is " +
+                "too loud. Its notes fly to the elephant's ear.\n\n" +
+                "The elephant is the one you might disturb. It sleeps while it is quiet. At the " +
+                "first buzzes it says \"Shhh!\", then it trumpets, then it stamps, the same order " +
+                "as the buzzes get stronger. When it is quiet again it calms down slowly, one step " +
+                "per 10 seconds, lies down and goes back to sleep.\n\n" +
+                "In the settings you can hide the elephant or the plot, and choose which one is on top."
+        },
+    ),
     PlotLines(
         "The plot",
         "What do the lines in the plot mean?",
@@ -121,7 +135,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
             "As soon as the averaged noise level (the thick line) goes above the noise limit " +
                 "(the dashed line). While it stays above, the phone reminds you again, faster " +
                 "and stronger each time: first a soft tap, then two taps, then a long buzz. The " +
-                "screen flashes along.\n\n" +
+                "elephant's sky and the number flash along (in Settings: the whole screen, or off).\n\n" +
                 "With your settings: buzz, then after ${reminderSequenceText(it)}.\n\n" +
                 "You can change the speed in Settings."
         },

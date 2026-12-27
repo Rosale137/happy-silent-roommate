@@ -25,7 +25,8 @@ Completed:
   reminders come faster (adjustable range) and stronger (soft tap, double tap, long buzz)
 - Urgency fades slowly once you are quieter, so getting loud again soon continues where it was
 - Adjustable hysteresis, shown as a dotted line in the plot
-- The screen flashes with every buzz, plus a buzz counter (handy on the emulator)
+- A coral flash with every buzz (the elephant's sky and the number by default; whole screen or off
+  in the settings), plus a buzz counter
 - Settings are saved on the phone
 - Test-vibration button that plays the three patterns in turn
 - Listening in the background (foreground service): keeps going with the screen off, started and
@@ -45,12 +46,15 @@ Completed:
 - Opening the app no longer listens by itself: it listens only after Start listening (or during
   the quiet time) and keeps going until Stop. Each start begins from zero (buzz count, plot and
   urgency)
+- Elephant mascot (mockup in `docs/mockups/09-elephant.html`): the elephant is the one who gets
+  disturbed, the little mouse is you. The mouse tiptoes while it is quiet, hops and sings when it
+  gets loud; the elephant follows the alert stages ("Shhh!", trumpets silently, stamps) and calms
+  down slowly. The main screen shows the number in the middle with the elephant and the plot above
+  and below; in the settings you choose what is shown and which is on top. The animation runs
+  only while the app is visible, at 30 frames a second (15 while everything rests)
 
 Next:
-- Elephant mascot that acts out the existing alert stages: sleeps while it is quiet, stands up and
-  shakes at the first buzz, trumpets (silently) at the second stage, stampedes at the strongest,
-  and lies down again as the urgency fades. Mockup first. You choose whether the elephant, the
-  plot or both are shown, and which one is on top
+- Elephant pictures in the notification (one still picture per mood, only when the elephant is shown)
 - Several quiet windows and weekdays
 
 ## Planned Features
@@ -65,7 +69,8 @@ Built step by step; each step is runnable on its own.
 - [x] Foreground service, so it keeps listening with the screen off
 - [x] Quiet time with automatic start and stop (one daily window)
 - [x] Settings screen and in-app help (questions and answers)
-- [ ] Elephant mascot animation, with a choice of elephant, plot or both
+- [x] Elephant mascot animation, with a choice of elephant, plot or both
+- [ ] Elephant pictures in the notification
 - [ ] Several quiet windows and weekdays
 - [ ] More settings: choice of vibration patterns, pause button, units
 - [ ] German translation (move the texts into `strings.xml`)
