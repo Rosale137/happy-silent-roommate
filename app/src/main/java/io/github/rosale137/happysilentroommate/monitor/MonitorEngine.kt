@@ -9,6 +9,7 @@ import io.github.rosale137.happysilentroommate.audio.AudioLevelMeter
 import io.github.rosale137.happysilentroommate.audio.HISTORY_SECONDS
 import io.github.rosale137.happysilentroommate.audio.averageDbOrNull
 import io.github.rosale137.happysilentroommate.audio.MicChoice
+import io.github.rosale137.happysilentroommate.audio.MicKind
 import io.github.rosale137.happysilentroommate.audio.MicRoute
 import io.github.rosale137.happysilentroommate.audio.MicTarget
 import io.github.rosale137.happysilentroommate.haptics.Haptics
@@ -76,6 +77,10 @@ data class MonitorState(
     val micNote: String? = null,
     /** The chosen microphone was connected earlier in this session and is gone now. */
     val micLost: Boolean = false,
+    /** The kind of microphone recording right now, while listening. */
+    val micKind: MicKind? = null,
+    /** The kind that was lost, while [micLost]. */
+    val lostKind: MicKind? = null,
 )
 
 /**
@@ -194,7 +199,11 @@ object MonitorEngine {
             }
             if (!target.standIn) hadChosen = true
             _settings.update { it.withActiveMic(target.key) }
-            _state.update { it.copy(micNote = micNote(target, lost), micLost = lost, micError = null) }
+            val lostKind = if (lost) before?.takeIf { !it.standIn }?.let { MicKind.ofKey(it.key) } ?: _state.value.lostKind else null
+            _state.update {
+                it.copy(micNote = micNote(target, lost), micLost = lost, lostKind = lostKind, micError = null, micKind = MicKind.ofKey(target.key))
+            }
+            popupFor(before, target, lost)?.let { _micMessage.value = it }
             coroutineScope {
                 if (lost) {
                     launch {
@@ -204,7 +213,7 @@ object MonitorEngine {
                         }
                     }
                 }
-                meter.powers(appContext, target)
+                meter.powers(appContext, target) { kind -> _state.update { it.copy(micKind = kind) } }
                     .catch { e -> _state.update { it.copy(micError = e.message ?: "Microphone error") } }
                     .collect { power -> onPower(power) }
             }
@@ -224,9 +233,38 @@ object MonitorEngine {
             MicChoice.Bluetooth -> "Bluetooth microphone"
         }
         return when {
-            lost -> "${wanted.replaceFirstChar { it.uppercase() }} lost – using the phone's microphone"
+            lost -> "${wanted.replaceFirstChar { it.uppercase() }} lost – using the phone's"
             target.standIn -> "No $wanted connected – using the phone's"
             else -> target.bluetoothName?.let { "Bluetooth: $it" } ?: "Headset microphone"
+        }
+    }
+
+    private val _micMessage = MutableStateFlow<String?>(null)
+
+    /** A microphone message for the popup, until the user closes it. */
+    val micMessage: StateFlow<String?> = _micMessage.asStateFlow()
+
+    fun closeMicMessage() {
+        _micMessage.value = null
+    }
+
+    /** Shows [text] in the popup again, e.g. after a tap on the microphone symbol. */
+    fun showMicMessage(text: String) {
+        _micMessage.value = text
+    }
+
+    /** What the popup says when the microphone changes; null when nothing is worth saying. */
+    private fun popupFor(before: MicTarget?, target: MicTarget, lost: Boolean): String? {
+        val name = target.bluetoothName ?: if (target.key == MicTarget.HEADSET) "the headset microphone" else null
+        val sameChoice = before != null && before.choice == target.choice
+        return when {
+            lost -> before?.bluetoothName?.let { "$it lost – using the phone's microphone" } ?: micNote(target, lost = true)
+            sameChoice && before!!.standIn && !target.standIn -> "${name?.replaceFirstChar { it.uppercase() }} is back"
+            sameChoice -> null
+            target.standIn -> micNote(target, lost = false)
+            name != null -> "Listening with $name"
+            before != null -> if (target.choice == MicChoice.Automatic) "Android chooses the microphone" else "Listening with the phone's microphone"
+            else -> null
         }
     }
 

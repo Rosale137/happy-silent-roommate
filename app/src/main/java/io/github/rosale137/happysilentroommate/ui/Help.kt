@@ -63,7 +63,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "Basics",
         "How do I find a good noise limit?",
         {
-            "Tap Start listening and talk at a volume that is fine for your surroundings. Watch the thick " +
+            "Tap ▶ next to the number and talk at a volume that is fine for your surroundings. Watch the thick " +
                 "line in the plot and drag the dashed line a little above it. Then talk louder " +
                 "to check that it buzzes. The limit is saved. If the phone lies somewhere else, " +
                 "the right limit may change."
@@ -82,6 +82,19 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "sound quality is lower (enough for measuring), the device can't play music " +
                 "meanwhile, and its battery drains faster. Many headsets filter noise and even out " +
                 "the volume, so check the noise limit for it. Speakers without a microphone can't be used."
+        },
+    ),
+    MicSymbol(
+        "Basics",
+        "What does the symbol next to the number mean?",
+        {
+            "It shows which microphone measures: a phone, a headset, or the Bluetooth sign. With " +
+                "Automatic it shows the one Android really uses, so you notice when a plugged-in " +
+                "headset takes over. White while listening, grey while not.\n\n" +
+                "Red and crossed out, with a small phone next to it: the chosen microphone got lost " +
+                "and the phone's is measuring instead.\n\n" +
+                "Tap the symbol to see it in words. A message also pops up whenever the microphone " +
+                "changes; it stays until you close it with ×, so you don't miss it."
         },
     ),
     MicValues(
@@ -112,9 +125,12 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "Basics",
         "When does the app listen?",
         {
-            "Only after you tap Start listening, or during the quiet time. Then it keeps going with the " +
-                "screen off and while you use other apps, until you tap Stop. Opening the app " +
-                "alone does not start it.\n\n" +
+            "Only after you tap the round ▶ button next to the number, or during the quiet time. " +
+                "Then it keeps going with the screen off and while you use other apps, until you " +
+                "tap ■ (or Stop in the notification). Opening the app alone does not start it.\n\n" +
+                "Under the number: \"Autostart at …\" while the app waits for the quiet time " +
+                "(▶ starts it now), \"Autostop at …\" while the quiet time runs (■ stops it for " +
+                "tonight).\n\n" +
                 "Each start begins from zero: the buzz count and the plot are cleared, and the " +
                 "first buzz is gentle again."
         },
@@ -210,7 +226,7 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "Buzzing",
         "Why did the phone not vibrate?",
         {
-            "Check that the app is listening (Start listening on the main screen) and that the thick line " +
+            "Check that the app is listening (the ■ button next to the number) and that the thick line " +
                 "really went above the dashed line. With Do Not Disturb on, Android blocks the " +
                 "vibration; the screen and the notification still show when it is too loud."
         },
@@ -239,8 +255,8 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         "What is the quiet time?",
         {
             "The hours in which the app listens on its own, e.g. 22:00 to 07:00 (it may run past " +
-                "midnight). Outside them the microphone is off unless you tap Start listening. \"Stop for " +
-                "tonight\" ends it until the next quiet time.\n\n" +
+                "midnight). Outside them the microphone is off unless you tap ▶. During the quiet time, ■ " +
+                "(or \"Stop for tonight\" in the notification) ends it until the next quiet time.\n\n" +
                 "You set it in Settings, and how it starts:\n" +
                 "Standby: waits in the background and starts by itself.\n" +
                 "Reminder: nothing runs during the day; at the start time one tap on a " +

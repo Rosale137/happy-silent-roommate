@@ -29,6 +29,27 @@ enum class MicChoice {
     Bluetooth,
 }
 
+/** What kind of microphone records: shown as a symbol next to the number. */
+enum class MicKind {
+    Phone, Headset, Bluetooth;
+
+    companion object {
+        @SuppressLint("InlinedApi")
+        fun of(device: AudioDeviceInfo?): MicKind = when (device?.type) {
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET -> Bluetooth
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE -> Headset
+            else -> Phone
+        }
+
+        /** The kind a [MicTarget.key] stands for; automatic counts as the phone's until known. */
+        fun ofKey(key: String): MicKind = when {
+            key == MicTarget.HEADSET -> Headset
+            MicTarget.bluetoothName(key) != null -> Bluetooth
+            else -> Phone
+        }
+    }
+}
+
 /**
  * The microphone actually used for a [MicChoice] right now.
  *
