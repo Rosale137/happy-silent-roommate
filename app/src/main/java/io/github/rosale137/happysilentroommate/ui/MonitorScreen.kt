@@ -3,6 +3,7 @@ package io.github.rosale137.happysilentroommate.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -191,6 +192,7 @@ fun MonitorScreen(
                 onStopListening = onStopListening,
                 onStopForTonight = onStopForTonight,
                 onMicSymbolTap = { onShowMicMessage(micStatusText(state, settings, status)) },
+                onMicSymbolLongPress = onOpenSettings,
                 flash = flash,
             )
             if (settings.elephantOnTop) plot() else elephant()
@@ -260,6 +262,7 @@ private fun LevelCard(
     onStopListening: () -> Unit,
     onStopForTonight: () -> Unit,
     onMicSymbolTap: () -> Unit,
+    onMicSymbolLongPress: () -> Unit,
     flash: () -> Float,
 ) {
     val above = average != null && average > settings.limitDb
@@ -284,6 +287,7 @@ private fun LevelCard(
                         lostKind = if (status.listening && state.showLost) state.lostKind else null,
                         active = status.listening,
                         onClick = onMicSymbolTap,
+                        onLongClick = onMicSymbolLongPress,
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
@@ -389,7 +393,7 @@ private fun StartStopButton(
  * [lostKind] in red, crossed out, with a small phone beside it, while the chosen one is lost.
  */
 @Composable
-private fun MicSymbol(kind: MicKind, lostKind: MicKind?, active: Boolean, onClick: () -> Unit) {
+private fun MicSymbol(kind: MicKind, lostKind: MicKind?, active: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val description = when {
         lostKind != null -> "Microphone lost, using the phone's"
         else -> when (kind) {
@@ -402,7 +406,13 @@ private fun MicSymbol(kind: MicKind, lostKind: MicKind?, active: Boolean, onClic
         Modifier
             .size(44.dp)
             .clip(CircleShape)
-            .clickable(onClickLabel = "Show microphone details", role = Role.Button, onClick = onClick)
+            .combinedClickable(
+                onClickLabel = "Show microphone details",
+                onLongClickLabel = "Open the microphone settings",
+                role = Role.Button,
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

@@ -61,7 +61,8 @@ Completed:
   placed somewhere else. Each microphone, and each Bluetooth device by its name, keeps its own
   noise limit and averaging time; a new one starts with the values in use. If the chosen one is
   disconnected, the phone's microphone takes over, a rattle of short pulses tells you (again every
-  5 minutes), and three short pulses tell you when it is back
+  5 minutes until you close the message), and three short pulses tell you when it is back. The
+  number box has a round start/stop button and a symbol for the microphone measuring
 
 Next:
 - Several quiet windows and weekdays

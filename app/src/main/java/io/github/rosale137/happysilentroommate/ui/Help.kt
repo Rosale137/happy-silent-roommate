@@ -97,8 +97,8 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
                 "headset takes over. White while listening, grey while not.\n\n" +
                 "Red and crossed out, with a small phone next to it: the chosen microphone got lost " +
                 "and the phone's is measuring instead. Once you close the message, the symbol shows " +
-                "the phone again.\n\n" +
-                "Tap the symbol to see it in words. A message also pops up whenever the microphone " +
+                "the phone again and the reminders stop.\n\n" +
+                "Tap the symbol to see it in words; a long press opens the microphone settings. A message also pops up whenever the microphone " +
                 "changes; it stays until you close it with ×, so you don't miss it."
         },
     ),
@@ -121,7 +121,8 @@ enum class HelpTopic(val section: String, val question: String, val answer: (Set
         {
             "The app goes on listening with the phone's microphone and its values, and the " +
                 "notification says so. You feel a rattle of many short pulses, and again every " +
-                "5 minutes as long as the microphone stays away. When it is back, three short " +
+                "5 minutes until you close the message in the app (or the microphone is back). " +
+                "When it is back, three short " +
                 "pulses, and the app listens with it again. The same happens with an unplugged " +
                 "headset. These pulses don't count as buzzes, and the elephant ignores them."
         },

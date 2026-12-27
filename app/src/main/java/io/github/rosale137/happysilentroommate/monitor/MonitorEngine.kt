@@ -212,8 +212,10 @@ object MonitorEngine {
             coroutineScope {
                 if (lost) {
                     launch {
+                        // Until the user closes the message: then they know.
                         while (true) {
                             delay(LOST_REPEAT_MS)
+                            if (_state.value.lostSeen) break
                             micSignal(MicSignal.Lost)
                         }
                     }
