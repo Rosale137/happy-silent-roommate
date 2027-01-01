@@ -121,4 +121,4 @@ Developed by Lena, code and documentation written by Claude Code.
 
 ## License
 
-MIT License (planned)
+No license yet, all rights reserved.
